@@ -51,7 +51,7 @@ There are currently no `stable` modules.
 | `dom/keyboard.js` | `candidate` | Explicit EventTarget/key filtering returns a disposer and preserves KeyboardEvent objects/options. |
 | `dom/movable.js` | `candidate` | One-handle Pointer Events controller uses pointer capture, CSS translate, explicit axes/grid, viewport-consistent Element bounds, events, and disposer. |
 | `dom/select.js` | `candidate` | Safely maps data into native Option nodes while preserving native form, keyboard, and accessibility semantics; rich custom combobox behavior is out of scope. |
-| `dom/resizable.js` | `candidate` | One-handle Pointer Events controller applies explicit border-box limits and optional Element bounds with capture/events/disposer. |
+| `dom/resizable.js` | `candidate` | Pointer resize primitive with live limits/custom application; split-panel controller adds proportional flex layout, keyboard/ARIA, optional storage and media-query lifecycle. |
 | `dom/sidebar.js` | `candidate` | Button/ARIA disclosure controller returns a disposer and deliberately never intercepts leaf navigation links. |
 | `dom/stylesheets.js` | `candidate` | Constructable stylesheet creation and selective adoption cleanup preserve standard CSSStyleSheet/ShadowRoot ownership. |
 | `encoding/base32.js` | `candidate` | RFC 4648 vectors and strict malformed length/padding/alphabet/trailing-bit rejection are tested. |

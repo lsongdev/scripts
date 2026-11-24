@@ -313,3 +313,19 @@ The following modules remain useful candidates but are deliberately excluded fro
 - `labs/dom/movable.js` and `labs/dom/resizable.js`: historical attribute-driven behaviors remain experimental. New `dom/movable.js` and `dom/resizable.js` have separate tested pointer-capture, Element-boundary, one-active-pointer, and cleanup contracts.
 
 Deferral does not create compatibility obligations. Downstream applications may use a candidate knowingly, but its current signature may still be replaced or removed before the first stable release.
+
+### Resize gestures and split panels
+
+`bindResizable(handle, options)` handles a single pointer gesture in border-box CSS pixels. `getSize()` supplies the current width/height, `getLimits()` supplies live numeric constraints, and `apply({width, height, target, sourceEvent})` can replace the default inline dimension writes. Only enabled axes affect boundary checks. `resizeend.detail.cancelled` distinguishes cancellation; pointer cancellation, lost capture, abort, and disposal all end the gesture once and release capture. The return value remains an idempotent disposer.
+
+`bindSplitter(handle, {before, after, axis, minBefore, minAfter, initialRatio, storageKey, media, step, signal})` is the ready-to-use split-panel controller exported by `dom/resizable.js`. Its parent must be a flex row/column with three children in order: before panel, handle, after panel. Adjacent panels are inferred when omitted. It manages dimensions, proportion across parent size changes, active-axis minima, pointer/keyboard input, separator ARIA, optional localStorage persistence and media-query enablement. If minima exceed available space, both shrink proportionally. Direction keys move by `step` (default 10 px), Shift multiplies the step by five, Home/End reach limits, and double-click restores the initial proportion. Disposing restores the styles and attributes it owns, removes observers/listeners, and cancels any gesture. Applications retain control of the container's flex direction, handle appearance/label, and breakpoint CSS. Persistence is opt-in and storage failures do not prevent resizing.
+
+```js
+import { bindSplitter } from './dom/resizable.js';
+const dispose = bindSplitter(document.querySelector('#divider'), {
+  minBefore: 320,
+  minAfter: 270,
+  media: '(min-width: 761px)',
+  storageKey: 'editor.panels',
+});
+```

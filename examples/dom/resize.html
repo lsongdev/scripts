@@ -8,8 +8,15 @@
   <h1>Resizable controller</h1>
   <div id="boundary"><div id="panel">Panel <button id="handle" type="button" aria-label="Resize panel">↘</button></div></div>
   <output id="size">160x100</output>
+  <h2>Split panels</h2>
+  <div style="display:flex;width:600px;max-width:100%;height:160px;border:1px solid">
+    <section style="box-sizing:border-box;flex:1;min-width:0;background:#e0f7fa">Before</section>
+    <div id="split-handle" aria-label="Resize panels" style="flex:0 0 12px;cursor:col-resize;background:#bbb"></div>
+    <section style="box-sizing:border-box;flex:1;min-width:0;background:#fff3db">After</section>
+  </div>
+  <p>Drag the divider, use arrow keys or Home/End, or double-click to reset.</p>
   <script type="module">
-    import { bindResizable } from '../../dom/resizable.js';
+    import { bindResizable, bindSplitter } from '../../dom/resizable.js';
     const panel = document.querySelector('#panel');
     const handle = document.querySelector('#handle');
     const dispose = bindResizable(handle, {
@@ -19,7 +26,10 @@
     handle.addEventListener('resize', event => {
       document.querySelector('#size').value = `${Math.round(event.detail.width)}x${Math.round(event.detail.height)}`;
     });
-    addEventListener('pagehide', dispose);
+    const disposeSplitter = bindSplitter(document.querySelector('#split-handle'), {
+      minBefore: 100, minAfter: 100, storageKey: 'examples.splitter',
+    });
+    addEventListener('pagehide', () => { dispose(); disposeSplitter(); });
   </script>
 </body>
 </html>
