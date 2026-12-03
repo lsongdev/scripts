@@ -145,7 +145,8 @@ toast(message, { duration?, variant?, container?, closeLabel?, signal? } = {}) -
 - Text is assigned safely, never interpreted as HTML. Load `toast.css` from stylesheets.
 - The default duration is 3000 ms; zero means persistent. Variants are info, success and danger. Replacing a message resets its timer; updating text preserves the timer.
 - Existing markup can have independent replaceable channels. A standalone toast creates and removes its own message and dismiss control, stacking messages in the default container.
-- Uses non-modal DOM elements; never moves keyboard focus. No dependency on React or a mounted provider.
+- Uses non-modal DOM elements; never moves keyboard focus on show. The standalone stack uses a manual native popover when supported, with a fixed-position CSS fallback. No dependency on React or a mounted provider.
+- React's `Toaster` delegates to the same DOM implementation. Its `toast(message, variantOrOptions?)` returns the same update/clear handle when mounted, with the original 3500/8000 ms defaults and cleanup on unmount. Toast messages are plain text.
 
 ### `integrations/oauth.js`
 

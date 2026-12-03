@@ -543,24 +543,6 @@ test('movable and resizable initialize explicitly with Pointer Events', () => {
   parent.remove();
 });
 
-const results = document.querySelector('#results');
-let failures = 0;
-for (const { name, run } of tests) {
-  const item = document.createElement('li');
-  try {
-    await run();
-    item.textContent = `PASS: ${name}`;
-  } catch (error) {
-    failures += 1;
-    item.textContent = `FAIL: ${name} — ${error.message}`;
-    console.error(name, error);
-  }
-  results.append(item);
-}
-
-document.documentElement.dataset.status = failures ? 'failed' : 'passed';
-document.documentElement.dataset.failures = String(failures);
-
 test('DOM toast does not steal focus and supports persistent updates and cancellation', async () => {
   const { createToast, toast } = await import('../dom/toast.js');
   const input = document.createElement('input');
@@ -570,11 +552,15 @@ test('DOM toast does not steal focus and supports persistent updates and cancell
   const handle = toast('<b>safe</b>', { duration: 0, signal: controller.signal });
   const element = document.querySelector('.toasts .toast');
   assert(element.querySelector('b') === null);
+  if (typeof element.parentElement.showPopover === 'function') {
+    assert(element.parentElement.matches(':popover-open'));
+  }
   assert(document.activeElement === input);
   handle.update('Updated');
   assert(element.querySelector('[role="status"]').textContent === 'Updated');
+  const stack = element.parentElement;
   controller.abort();
-  assert(!element.isConnected);
+  assert(!element.isConnected && !stack.isConnected);
   assert(document.activeElement === input);
   let expired;
   const message = document.createElement('span');
@@ -599,3 +585,22 @@ test('DOM toast does not steal focus and supports persistent updates and cancell
   root.remove();
   input.remove();
 });
+
+const results = document.querySelector('#results');
+let failures = 0;
+for (const { name, run } of tests) {
+  const item = document.createElement('li');
+  try {
+    await run();
+    item.textContent = `PASS: ${name}`;
+  } catch (error) {
+    failures += 1;
+    item.textContent = `FAIL: ${name} — ${error.message}`;
+    console.error(name, error);
+  }
+  results.append(item);
+}
+
+document.documentElement.dataset.status = failures ? 'failed' : 'passed';
+document.documentElement.dataset.failures = String(failures);
+

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Native Popover and Toast</title>
+  <style>
+    body { font: 16px/1.5 system-ui; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+    section { margin-block: 2rem; }
+    button, input { font: inherit; margin: .2rem; }
+    [popover]:not(.toasts), dialog { padding: 1rem; border: 1px solid ButtonBorder; border-radius: .5rem; max-width: calc(100vw - 3rem); }
+    #menu { inset: auto; top: 25%; left: 1rem; }
+    #menu a { display: block; padding: .25rem; }
+    #hint { inset: auto; bottom: 1rem; left: 1rem; }
+    #manual { inset: auto 1rem 1rem auto; margin: 0; }
+    .toasts { position: fixed; inset: auto 1rem 1rem auto; margin: 0; padding: 0; border: 0; background: none; display: grid; gap: .5rem; max-width: min(24rem, calc(100vw - 2rem)); }
+    .toast { display: flex; align-items: center; gap: .75rem; padding: .6rem .8rem; background: #252525; color: white; border-radius: .5rem; }
+    .toast-success { background: #17663d; }
+    .toast-danger { background: #912c36; }
+    .toast-dismiss { margin-left: auto; color: inherit; background: transparent; border: 0; cursor: pointer; }
+    .toasts:popover-open { display: grid; }
+  </style>
+</head>
+<body>
+  <a href="index.html">DOM examples</a>
+  <h1>Native Popover and Toast</h1>
+  <p id="support" role="status"></p>
+  <section>
+    <h2>Auto: dropdown menu</h2>
+    <p>Open declaratively. Click outside or press Escape to dismiss.</p>
+    <button popovertarget="menu">Open menu</button>
+    <nav id="menu" popover="auto" aria-label="Example menu">
+      <a href="#manual-example">Manual popover</a>
+      <a href="#toast-example">Toast examples</a>
+      <button popovertarget="menu" popovertargetaction="hide">Close</button>
+    </nav>
+  </section>
+  <section>
+    <h2>Hint: tooltip-like help</h2>
+    <p>Hover or focus the button. On browsers without hint support, this example uses manual mode.</p>
+    <button id="hint-trigger" aria-describedby="hint">What is a popover?</button>
+    <div id="hint" popover="hint" role="tooltip">An element rendered in the browser's top layer without making the page inert.</div>
+  </section>
+  <section id="manual-example">
+    <h2>Manual: persistent floating panel</h2>
+    <p>Click elsewhere or press Escape; it stays open until explicitly closed.</p>
+    <button id="manual-toggle">Toggle panel</button>
+    <button id="manual-open">Show panel</button>
+    <div id="manual" popover="manual">
+      <p>Non-modal floating content</p>
+      <button popovertarget="manual" popovertargetaction="hide">Close panel</button>
+    </div>
+  </section>
+  <section id="toast-example">
+    <h2>Toast: transient and persistent notifications</h2>
+    <p>Independent messages stack; persistent messages can be updated or dismissed.</p>
+    <input id="typing" placeholder="Keep typing while a toast appears" aria-label="Focus test input">
+    <button id="info">Info</button>
+    <button id="success">Success</button>
+    <button id="error">Persistent error</button>
+    <button id="progress">Start progress</button>
+    <button id="update">Update progress</button>
+    <button id="finish">Finish progress</button>
+    <button id="focus-test">Show without stealing input focus</button>
+  </section>
+  <section>
+    <h2>Top layer: toast above a modal dialog</h2>
+    <button id="open-modal">Open modal</button>
+    <dialog id="modal">
+      <p>The modal stays open while a toast appears.</p>
+      <button id="modal-toast">Show toast</button>
+      <form method="dialog"><button>Close modal</button></form>
+    </dialog>
+  </section>
+  <script type="module">
+    import { toast } from '../../dom/toast.js';
+    const $ = id => document.getElementById(id);
+    const supported = typeof HTMLElement.prototype.showPopover === 'function';
+    $('support').textContent = supported
+      ? 'Native Popover API is available.'
+      : 'Native Popover API is unavailable; Toast still uses ordinary DOM and CSS.';
+    if (supported) {
+      const hint = $('hint');
+      if (hint.popover !== 'hint') hint.popover = 'manual';
+      const trigger = $('hint-trigger');
+      const show = () => { if (!hint.matches(':popover-open')) hint.showPopover(); };
+      const hide = () => { if (hint.matches(':popover-open')) hint.hidePopover(); };
+      trigger.addEventListener('pointerenter', show);
+      trigger.addEventListener('pointerleave', () => { if (document.activeElement !== trigger) hide(); });
+      trigger.addEventListener('focus', show);
+      trigger.addEventListener('blur', hide);
+      trigger.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+      $('manual-toggle').onclick = () => $('manual').togglePopover();
+      $('manual-open').onclick = () => $('manual').showPopover();
+    } else {
+      for (const id of ['hint-trigger', 'manual-toggle', 'manual-open']) $(id).disabled = true;
+    }
+    $('info').onclick = () => toast('Hello from Popover');
+    $('success').onclick = () => toast('Saved successfully', { variant: 'success' });
+    $('error').onclick = () => toast('Connection failed', { variant: 'danger', duration: 0 });
+    let progress, percent = 0;
+    $('progress').onclick = () => {
+      progress?.clear();
+      percent = 0;
+      progress = toast('Working: 0%', { duration: 0 });
+    };
+    $('update').onclick = () => {
+      percent = Math.min(100, percent + 25);
+      progress?.update('Working: ' + percent + '%');
+    };
+    $('finish').onclick = () => {
+      progress?.clear();
+      progress = undefined;
+      toast('Completed', { variant: 'success' });
+    };
+    $('focus-test').onclick = () => {
+      $('typing').focus();
+      toast('The input keeps its focus');
+    };
+    $('open-modal').onclick = () => $('modal').showModal();
+    $('modal-toast').onclick = () => toast('Toast above a modal');
+  </script>
+</body>
+</html>

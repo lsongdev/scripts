@@ -752,3 +752,29 @@ test('useLineStream reads SSE, WebSocket and fetch sources into lines', async ({
     idle: 'idle',
   });
 });
+
+test('React Toaster delegates to DOM toast handles and cleans up on unmount', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { h, render } = await import('/react/react.js');
+    const { Toaster, toast } = await import('/react/components/toast.js');
+    const root = document.createElement('div');
+    const input = document.createElement('input');
+    document.body.append(root, input);
+    render(h(Toaster, { duration: 0 }), root);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    input.focus();
+    const first = toast('Working');
+    const second = toast('Done', { variant: 'success', duration: 0 });
+    first.update('Updated');
+    const before = [...root.querySelectorAll('.toast [role="status"]')].map(node => node.textContent);
+    const focused = document.activeElement === input;
+    const stack = root.querySelector('.toasts');
+    const open = typeof stack.showPopover !== 'function' || stack.matches(':popover-open');
+    second.clear();
+    const remaining = root.querySelectorAll('.toast').length;
+    render(null, root);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return { before, focused, open, remaining, cleaned: !stack.querySelector('.toast') };
+  });
+  expect(result).toEqual({ before: ['Updated', 'Done'], focused: true, open: true, remaining: 1, cleaned: true });
+});

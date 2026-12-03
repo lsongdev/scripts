@@ -40,14 +40,11 @@
     </form>
   </dialog>
 
-  <dialog id="toastDialog" class="dialog dialog-toast">
-    This is a toast message at the top center.
-  </dialog>
+  <p><a href="popover.html">For non-modal Toast and Popover examples, see Popover.</a></p>
 
   <button id="showNotification">Show Notification</button>
   <button id="showDrawer">Show Drawer</button>
   <button id="showBottomDrawer">Show Bottom Drawer</button>
-  <button id="showToast">Show Toast</button>
   <button id="showAlert">Show Alert</button>
   <button id="showConfirm">Show Confirm</button>
   <button id="showPrompt">Show Prompt</button>
@@ -58,16 +55,9 @@
 
     document.querySelectorAll('dialog').forEach(dialog => bindDialog(dialog));
 
-    function showToast() {
-      const toast = document.getElementById('toastDialog');
-      toast.show();
-      setTimeout(() => toast.close(), 3000);
-    }
-
     document.getElementById('showNotification').addEventListener('click', () => showDialog(document.getElementById('notificationDialog')));
     document.getElementById('showDrawer').addEventListener('click', () => showDialog(document.getElementById('drawerDialog')));
     document.getElementById('showBottomDrawer').addEventListener('click', () => showDialog(document.getElementById('bottomDialog')));
-    document.getElementById('showToast').addEventListener('click', showToast);
     document.getElementById('showAlert').addEventListener('click', () => alertDialog('Saved successfully.'));
     document.getElementById('showPrompt').addEventListener('click', async () => {
       console.log(await promptDialog('Project name', { value: 'My project' }));

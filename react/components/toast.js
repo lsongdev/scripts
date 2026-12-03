@@ -1,34 +1,36 @@
-import { h, useEffect, useRef, useState } from '../react.js';
+import { h, useEffect, useRef } from '../react.js';
+import { toast as showToast } from '../../dom/toast.js';
 
-let toastListener = () => {};
-let toastSequence = 0;
+let notify = () => {};
 
-/** Show a short message in the Toaster. variant is info, success or danger. */
-export function toast(message, variant = 'info') {
-  toastListener({ id: ++toastSequence, message, variant });
+/** Show a message using the mounted Toaster; accepts a variant or options. */
+export function toast(message, options = 'info') {
+  return notify(message, typeof options === 'string' ? { variant: options } : options);
 }
 
-/**
- * Shows toasts for a few seconds, danger ones for longer. The stack is a
- * manual popover, re-shown on each change, so it stays above modal
- * dialogs. Mount one per application; load toast.css.
- */
-export function Toaster({ duration = 3500, dangerDuration = 8000 }) {
+/** Mount one per application. The DOM layer owns messages and timers. */
+export function Toaster({ duration = 3500, dangerDuration = 8000, closeLabel = 'Close' }) {
   const ref = useRef(null);
-  const [items, setItems] = useState([]);
+  const defaults = useRef({});
+  defaults.current = { duration, dangerDuration, closeLabel };
   useEffect(() => {
-    toastListener = item => {
-      setItems(list => [...list, item]);
-      setTimeout(() => setItems(list => list.filter(i => i.id !== item.id)), item.variant === 'danger' ? dangerDuration : duration);
+    const controller = new AbortController();
+    const container = ref.current;
+    const listener = (message, options) => {
+      const { duration, dangerDuration, closeLabel } = defaults.current;
+      const signal = options.signal
+        ? AbortSignal.any([controller.signal, options.signal])
+        : controller.signal;
+      return showToast(message, {
+        duration: options.variant === 'danger' ? dangerDuration : duration,
+        closeLabel, ...options, container, signal,
+      });
     };
-    return () => { toastListener = () => {}; };
-  }, [duration, dangerDuration]);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el?.showPopover) return;
-    if (el.matches(':popover-open')) el.hidePopover();
-    if (items.length) el.showPopover();
-  }, [items]);
-  return h('div', { ref, className: 'toasts', popover: 'manual', 'aria-live': 'polite' },
-    items.map(i => h('div', { key: i.id, className: i.variant === 'info' ? 'toast' : `toast toast-${i.variant}` }, i.message)));
+    notify = listener;
+    return () => {
+      if (notify === listener) notify = () => {};
+      controller.abort();
+    };
+  }, []);
+  return h('div', { ref, className: 'toasts', popover: 'manual' });
 }

@@ -48,6 +48,31 @@ export function createToast({
 
 const stacks = new WeakMap();
 
+// A manual popover participates in the browser's top layer without making
+// the rest of the page inert. Older browsers retain the ordinary CSS stack.
+function showStack(container) {
+  if (typeof container.showPopover !== 'function') return;
+  container.setAttribute('popover', 'manual');
+  if (container.matches(':popover-open')) {
+    // Raise above a modal opened since the previous toast, but do not hide a
+    // popover while a user is interacting with its dismiss control.
+    if (container.contains(container.ownerDocument.activeElement)) return;
+    container.hidePopover();
+  }
+  container.showPopover();
+}
+
+function releaseStack(container, document) {
+  if (container.children.length) return;
+  if (typeof container.hidePopover === 'function' && container.matches(':popover-open')) {
+    container.hidePopover();
+  }
+  if (stacks.get(document) === container) {
+    container.remove();
+    stacks.delete(document);
+  }
+}
+
 /** Show a standalone text toast; returns a handle for update or dismissal. */
 export function toast(text, {
   container, duration = 3000, variant = 'info', closeLabel = 'Close', signal,
@@ -79,22 +104,17 @@ export function toast(text, {
     signal?.removeEventListener('abort', abort);
     handle.dispose();
     element.remove();
-    if (stacks.get(document) === container && !container.children.length) {
-      container.remove();
-      stacks.delete(document);
-    }
+    releaseStack(container, document);
   } });
   const abort = () => handle.clear();
   try {
     handle.show(text, { duration, variant });
+    showStack(container);
     signal?.addEventListener('abort', abort, { once: true });
   } catch (error) {
     handle.dispose();
     element.remove();
-    if (stacks.get(document) === container && !container.children.length) {
-      container.remove();
-      stacks.delete(document);
-    }
+    releaseStack(container, document);
     throw error;
   }
   return { update: handle.update, clear: handle.clear };
