@@ -3,7 +3,7 @@ import { debounce } from '../async/debounce.js';
 import { delay } from '../async/delay.js';
 import { sha256 } from '../crypto/index.js';
 import { generateAESKey } from '../crypto/keys.js';
-import { bindDialog, createDialog, createDialogFromHTMLUnsafe, showDialog } from '../dom/dialog.js';
+import { alertDialog, bindDialog, confirmDialog, createDialog, createDialogFromHTMLUnsafe, promptDialog, showDialog } from '../dom/dialog.js';
 import { bindLinkAction, linkToRequest } from '../dom/action-link.js';
 import { delegate, on } from '../dom/events.js';
 import { formDataToObject, formToObject } from '../dom/form-data.js';
@@ -419,6 +419,54 @@ test('dialog text is safe by default and lifecycle is explicit', async () => {
   assert(dialog.returnValue === 'done');
   dispose();
   dialog.remove();
+});
+
+test('dialog shortcuts resolve values, restore focus and clean up', async () => {
+  const trigger = document.createElement('button');
+  document.body.append(trigger);
+  trigger.focus();
+  const current = () => document.querySelector('dialog[open]');
+  const click = value => current().querySelector('button[value="' + value + '"]').click();
+  try {
+    const alert = alertDialog('<b>safe</b>');
+    assert(current().querySelector('b') === null);
+    click('confirm');
+    assert(await alert === undefined);
+    assert(!current());
+    assert(document.activeElement === trigger);
+
+    const canceled = confirmDialog('Delete?');
+    assert(document.activeElement.value === 'cancel');
+    click('cancel');
+    assert(await canceled === false);
+    const confirmed = confirmDialog('Delete?');
+    click('confirm');
+    assert(await confirmed === true);
+
+    const prompt = promptDialog('Name', { value: 'Original' });
+    const input = current().querySelector('input');
+    assert(document.activeElement === input);
+    assert(input.value === 'Original');
+    input.value = '';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    assert(await prompt === '');
+    const dismissed = promptDialog('Name');
+    click('cancel');
+    assert(await dismissed === null);
+    for (const open of [alertDialog, confirmDialog, promptDialog]) {
+      const controller = new AbortController();
+      const result = open('Abort', { signal: controller.signal });
+      const reason = new Error('closed page');
+      controller.abort(reason);
+      let rejected;
+      try { await result; } catch (error) { rejected = error; }
+      assert(rejected === reason);
+      assert(!current());
+    }
+    assert(!document.querySelector('dialog.dialog'));
+  } finally {
+    trigger.remove();
+  }
 });
 
 test('dialog backdrop dismissal needs the press to start outside', async () => {

@@ -123,13 +123,16 @@ createDialogFromHTMLUnsafe(html) -> HTMLDialogElement
 bindDialog(dialog, { closeOnBackdrop, signal } = {}) -> dispose
 showDialog(dialog, { initialFocus, modal, signal } = {}) -> HTMLDialogElement
 createSimpleDialog(title, content, buttons?) -> HTMLDialogElement
+alertDialog(message, options?) -> Promise<void>
 confirmDialog(message, options?) -> Promise<boolean>
+promptDialog(message, options?) -> Promise<string | null>
 ```
 
 - Normal creation treats strings as text and accepts existing Nodes.
 - `bindDialog` recognizes `[data-dialog-close]` controls and optional backdrop dismissal.
 - `showDialog` uses native `showModal()`/`show()`, appends disconnected dialogs, and restores prior focus after close.
-- `confirmDialog` owns and removes its generated dialog; it resolves only for the explicit confirm value and rejects with `signal.reason` on abort.
+- The three shortcuts own and remove their generated dialogs. They accept `title`, `confirmText`, `confirmClass`, `closeOnBackdrop` and `signal`; confirm and prompt also accept `cancelText` and `cancelClass`. Prompt accepts `value`, `placeholder` and `inputClass`.
+- Alert resolves on dismissal, confirm resolves true only for explicit confirmation, and prompt returns the entered string (even empty) or null on dismissal. Abort rejects with `signal.reason` for all three. Confirm initially focuses Cancel; prompt focuses and selects the input.
 - Styling, animation, focus-trap replacement, and legacy modal emulation are out of scope.
 
 ### `integrations/oauth.js`

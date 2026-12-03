@@ -48,11 +48,13 @@
   <button id="showDrawer">Show Drawer</button>
   <button id="showBottomDrawer">Show Bottom Drawer</button>
   <button id="showToast">Show Toast</button>
+  <button id="showAlert">Show Alert</button>
   <button id="showConfirm">Show Confirm</button>
+  <button id="showPrompt">Show Prompt</button>
 
   <script type="module">
 
-    import { bindDialog, confirmDialog, showDialog } from '../../dom/dialog.js';
+    import { alertDialog, bindDialog, confirmDialog, promptDialog, showDialog } from '../../dom/dialog.js';
 
     document.querySelectorAll('dialog').forEach(dialog => bindDialog(dialog));
 
@@ -66,6 +68,10 @@
     document.getElementById('showDrawer').addEventListener('click', () => showDialog(document.getElementById('drawerDialog')));
     document.getElementById('showBottomDrawer').addEventListener('click', () => showDialog(document.getElementById('bottomDialog')));
     document.getElementById('showToast').addEventListener('click', showToast);
+    document.getElementById('showAlert').addEventListener('click', () => alertDialog('Saved successfully.'));
+    document.getElementById('showPrompt').addEventListener('click', async () => {
+      console.log(await promptDialog('Project name', { value: 'My project' }));
+    });
     document.getElementById('showConfirm').addEventListener('click', async () => {
       const confirmed = await confirmDialog('您确定要继续吗?', { title: '操作确认' });
       console.log({ confirmed });

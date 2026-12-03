@@ -104,6 +104,7 @@ export function createSimpleDialog(title, content, buttons = []) {
 
   const heading = document.createElement('h3');
   heading.textContent = title;
+  dialog.setAttribute('aria-label', String(title));
   const header = document.createElement('header');
   header.className = 'dialog-header';
   header.append(heading);
@@ -111,7 +112,13 @@ export function createSimpleDialog(title, content, buttons = []) {
   const body = document.createElement('div');
   body.className = 'dialog-body';
   if (content instanceof Node) body.append(content);
-  else body.textContent = String(content);
+  else {
+    const message = document.createElement('p');
+    message.className = 'dialog-message';
+    message.style.whiteSpace = 'pre-wrap';
+    message.textContent = String(content);
+    body.append(message);
+  }
 
   const footer = document.createElement('footer');
   footer.className = 'dialog-footer';
@@ -131,40 +138,103 @@ export function createSimpleDialog(title, content, buttons = []) {
   return dialog;
 }
 
-/** Show a self-cleaning confirmation dialog. */
-export function confirmDialog(message, {
+// Shared lifetime for the three browser-style shortcuts.
+async function runSimpleDialog(dialog, { initialFocus, closeOnBackdrop = true, signal } = {}) {
+  signal?.throwIfAborted();
+  const bindings = new AbortController();
+  try {
+    bindDialog(dialog, { closeOnBackdrop, signal: bindings.signal });
+    return await new Promise((resolve, reject) => {
+      const finish = () => {
+        signal?.removeEventListener('abort', abort);
+        resolve(dialog.returnValue);
+      };
+      const abort = () => {
+        dialog.removeEventListener('close', finish);
+        if (dialog.open) dialog.close('abort');
+        reject(signal.reason);
+      };
+      dialog.addEventListener('close', finish, { once: true });
+      signal?.addEventListener('abort', abort, { once: true });
+      try {
+        showDialog(dialog, { initialFocus });
+      } catch (error) {
+        signal?.removeEventListener('abort', abort);
+        dialog.removeEventListener('close', finish);
+        reject(error);
+      }
+    });
+  } finally {
+    bindings.abort();
+    if (dialog.open) dialog.close();
+    dialog.remove();
+  }
+}
+
+/** Show a message and resolve when dismissed. */
+export async function alertDialog(message, {
+  title = 'Alert',
+  confirmText = 'OK',
+  confirmClass = 'button button-primary',
+  closeOnBackdrop = true,
+  signal,
+} = {}) {
+  const dialog = createSimpleDialog(title, message, [
+    { text: confirmText, value: 'confirm', className: confirmClass },
+  ]);
+  await runSimpleDialog(dialog, { initialFocus: '[value="confirm"]', closeOnBackdrop, signal });
+}
+
+/** Resolve true only on explicit confirmation; cancellation resolves false. */
+export async function confirmDialog(message, {
   title = 'Confirm',
   confirmText = 'Confirm',
   cancelText = 'Cancel',
-  confirmClass = '',
-  cancelClass = '',
+  confirmClass = 'button button-primary',
+  cancelClass = 'button button-secondary',
+  closeOnBackdrop = true,
   signal,
 } = {}) {
-  signal?.throwIfAborted();
   const dialog = createSimpleDialog(title, message, [
     { text: cancelText, value: 'cancel', className: cancelClass },
     { text: confirmText, value: 'confirm', className: confirmClass },
   ]);
-  const bindings = new AbortController();
-  bindDialog(dialog, { signal: bindings.signal });
+  return await runSimpleDialog(dialog, { initialFocus: '[value="cancel"]', closeOnBackdrop, signal }) === 'confirm';
+}
 
-  return new Promise((resolve, reject) => {
-    let aborted = false;
-    const abort = () => {
-      aborted = true;
-      bindings.abort();
-      if (dialog.open) dialog.close('abort');
-      dialog.remove();
-      reject(signal.reason);
-    };
-    signal?.addEventListener('abort', abort, { once: true });
-    dialog.addEventListener('close', () => {
-      signal?.removeEventListener('abort', abort);
-      bindings.abort();
-      if (aborted) return;
-      resolve(dialog.returnValue === 'confirm');
-      dialog.remove();
-    }, { once: true });
-    showDialog(dialog, { initialFocus: '[value="cancel"]' });
+/** Resolve the entered string (including empty strings), or null on dismissal. */
+export async function promptDialog(message, {
+  title = 'Prompt',
+  value = '',
+  placeholder = '',
+  confirmText = 'OK',
+  cancelText = 'Cancel',
+  confirmClass = 'button button-primary',
+  cancelClass = 'button button-secondary',
+  inputClass = 'input',
+  closeOnBackdrop = true,
+  signal,
+} = {}) {
+  const label = document.createElement('label');
+  label.className = 'dialog-field';
+  label.append(message instanceof Node ? message : String(message));
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = inputClass;
+  input.value = value;
+  input.placeholder = placeholder;
+  label.append(input);
+  const dialog = createSimpleDialog(title, label, [
+    { text: cancelText, value: 'cancel', className: cancelClass },
+    { text: confirmText, value: 'confirm', className: confirmClass },
+  ]);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      dialog.close('confirm');
+    }
   });
+  const pending = runSimpleDialog(dialog, { initialFocus: input, closeOnBackdrop, signal });
+  if (dialog.open) input.select();
+  return await pending === 'confirm' ? input.value : null;
 }
