@@ -1,5 +1,6 @@
 function assertDialog(value) {
-  if (!(value instanceof HTMLDialogElement)) {
+  const DialogElement = value?.ownerDocument?.defaultView?.HTMLDialogElement;
+  if (!DialogElement || !(value instanceof DialogElement)) {
     throw new TypeError('Expected an HTMLDialogElement');
   }
   return value;
@@ -46,7 +47,7 @@ export function bindDialog(dialog, {
   };
 
   const click = event => {
-    const target = event.target instanceof Element ? event.target : null;
+    const target = event.target instanceof dialog.ownerDocument.defaultView.Element ? event.target : null;
     const button = target?.closest('[data-dialog-close]');
     if (button && dialog.contains(button)) {
       event.preventDefault();
@@ -75,9 +76,10 @@ export function showDialog(dialog, {
 } = {}) {
   assertDialog(dialog);
   signal?.throwIfAborted();
+  const document = dialog.ownerDocument;
   if (!dialog.isConnected) document.body.append(dialog);
 
-  const previousFocus = document.activeElement instanceof HTMLElement
+  const previousFocus = document.activeElement instanceof document.defaultView.HTMLElement
     ? document.activeElement
     : null;
   const abort = () => {
