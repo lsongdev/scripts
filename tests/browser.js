@@ -560,3 +560,42 @@ for (const { name, run } of tests) {
 
 document.documentElement.dataset.status = failures ? 'failed' : 'passed';
 document.documentElement.dataset.failures = String(failures);
+
+test('DOM toast does not steal focus and supports persistent updates and cancellation', async () => {
+  const { createToast, toast } = await import('../dom/toast.js');
+  const input = document.createElement('input');
+  document.body.append(input);
+  input.focus();
+  const controller = new AbortController();
+  const handle = toast('<b>safe</b>', { duration: 0, signal: controller.signal });
+  const element = document.querySelector('.toasts .toast');
+  assert(element.querySelector('b') === null);
+  assert(document.activeElement === input);
+  handle.update('Updated');
+  assert(element.querySelector('[role="status"]').textContent === 'Updated');
+  controller.abort();
+  assert(!element.isConnected);
+  assert(document.activeElement === input);
+  let expired;
+  const message = document.createElement('span');
+  const dismiss = document.createElement('button');
+  const root = document.createElement('div');
+  root.append(message, dismiss);
+  document.body.append(root);
+  const channel = createToast({ element: root, message, dismiss, schedule(fn) { expired = fn; return 1; }, cancel() { expired = undefined; } });
+  channel.show('Working', { duration: 0 });
+  assert(channel.visible && !expired);
+  channel.show('Done');
+  const timer = expired;
+  channel.update('完成');
+  assert(expired === timer && message.textContent === '完成');
+  expired();
+  assert(!channel.visible && root.hidden);
+  channel.show('Failed', { variant: 'danger', duration: 0 });
+  assert(root.classList.contains('toast-danger'));
+  dismiss.click();
+  assert(!channel.visible);
+  channel.dispose();
+  root.remove();
+  input.remove();
+});

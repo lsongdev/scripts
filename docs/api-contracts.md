@@ -135,6 +135,18 @@ promptDialog(message, options?) -> Promise<string | null>
 - Alert resolves on dismissal, confirm resolves true only for explicit confirmation, and prompt returns the entered string (even empty) or null on dismissal. Abort rejects with `signal.reason` for all three. Confirm initially focuses Cancel; prompt focuses and selects the input.
 - Styling, animation, focus-trap replacement, and legacy modal emulation are out of scope.
 
+### `dom/toast.js`
+
+```js
+createToast({ element, message, dismiss?, onClose? }) -> { show, update, clear, dispose, visible }
+toast(message, { duration?, variant?, container?, closeLabel?, signal? } = {}) -> { update, clear }
+```
+
+- Text is assigned safely, never interpreted as HTML. Load `toast.css` from stylesheets.
+- The default duration is 3000 ms; zero means persistent. Variants are info, success and danger. Replacing a message resets its timer; updating text preserves the timer.
+- Existing markup can have independent replaceable channels. A standalone toast creates and removes its own message and dismiss control, stacking messages in the default container.
+- Uses non-modal DOM elements; never moves keyboard focus. No dependency on React or a mounted provider.
+
 ### `integrations/oauth.js`
 
 ```js
