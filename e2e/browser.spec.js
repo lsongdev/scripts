@@ -128,7 +128,10 @@ test('browser contract harness passes', async ({ page }) => {
   await page.goto('/tests/browser.html');
   await expect(page.locator('html')).toHaveAttribute('data-status', 'passed');
   await expect(page.locator('html')).toHaveAttribute('data-failures', '0');
-  await expect(page.locator('#results li')).toHaveCount(24);
+  const registered = Number(await page.locator('html').getAttribute('data-tests'));
+  expect(registered).toBeGreaterThan(0);
+  await expect(page.locator('#results li')).toHaveCount(registered);
+  await expect(page.locator('#results li').filter({ hasText: /^PASS: DOM toast does not steal focus/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 

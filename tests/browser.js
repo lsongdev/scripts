@@ -587,6 +587,7 @@ test('DOM toast does not steal focus and supports persistent updates and cancell
 });
 
 const results = document.querySelector('#results');
+document.documentElement.dataset.tests = String(tests.length);
 let failures = 0;
 for (const { name, run } of tests) {
   const item = document.createElement('li');
