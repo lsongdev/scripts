@@ -2,17 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><title>Resizable controller</title>
-  <style>#boundary{border:1px solid;width:400px;height:240px}#panel{background:#e0f7fa;box-sizing:border-box;height:100px;width:160px}#handle{cursor:nwse-resize;float:right}</style>
+  <style>#boundary{border:1px solid;width:400px;height:240px}#panel{background:#e0f7fa;box-sizing:border-box;height:100px;width:160px}#handle{cursor:nwse-resize;float:right}
+    .split { display: flex; width: 600px; max-width: 100%; height: 160px; border: 1px solid; }
+    .split-column { flex-direction: column; height: 240px; }
+    .split > section { box-sizing: border-box; flex: 1; min-width: 0; min-height: 0; overflow: auto; background: #e0f7fa; color: #222; }
+    .split > section:last-child { background: #fff3db; }
+    .split-handle { flex: 0 0 12px; display: grid; place-items: center; cursor: col-resize; user-select: none; }
+    .split-handle::after { content: ""; width: 4px; height: 40px; background: #aaa; border-radius: 4px; }
+    .split-column > .split-handle { cursor: row-resize; }
+    .split-column > .split-handle::after { width: 40px; height: 4px; }
+    .split-handle:hover::after, .split-handle:focus-visible::after { background: #5279bd; }
+    .split-handle:focus-visible { outline: 2px solid #5279bd; outline-offset: -2px; }
+  </style>
 </head>
 <body>
   <h1>Resizable controller</h1>
   <div id="boundary"><div id="panel">Panel <button id="handle" type="button" aria-label="Resize panel">↘</button></div></div>
   <output id="size">160x100</output>
   <h2>Split panels</h2>
-  <div style="display:flex;width:600px;max-width:100%;height:160px;border:1px solid">
-    <section style="box-sizing:border-box;flex:1;min-width:0;background:#e0f7fa">Before</section>
-    <div id="split-handle" aria-label="Resize panels" style="flex:0 0 12px;cursor:col-resize;background:#bbb"></div>
-    <section style="box-sizing:border-box;flex:1;min-width:0;background:#fff3db">After</section>
+  <div class="split">
+    <section>Before</section>
+    <div id="split-handle" class="split-handle" aria-label="Resize left and right panels"></div>
+    <section>After</section>
+  </div>
+  <h2>Stacked panels</h2>
+  <div class="split split-column">
+    <section>Above</section>
+    <div id="vertical-handle" class="split-handle" aria-label="Resize upper and lower panels"></div>
+    <section>Below</section>
   </div>
   <p>Drag the divider, use arrow keys or Home/End, or double-click to reset.</p>
   <script type="module">
@@ -29,7 +46,10 @@
     const disposeSplitter = bindSplitter(document.querySelector('#split-handle'), {
       minBefore: 100, minAfter: 100, storageKey: 'examples.splitter',
     });
-    addEventListener('pagehide', () => { dispose(); disposeSplitter(); });
+    const disposeVertical = bindSplitter(document.querySelector('#vertical-handle'), {
+      axis: 'vertical', minBefore: 60, minAfter: 60, storageKey: 'examples.splitter.vertical',
+    });
+    addEventListener('pagehide', () => { dispose(); disposeSplitter(); disposeVertical(); });
   </script>
 </body>
 </html>
