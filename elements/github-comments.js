@@ -1,10 +1,9 @@
 import { createRequest } from '../github/client.js';
-import { getIssue } from '../github/issues.js';
+import { getIssue, searchIssues } from '../github/issues.js';
 import { getComments } from '../github/comments.js';
 import { defineElement } from './define.js';
 import { formatRelativeTime } from '../datetime/format.js';
 import { observeInfiniteScroll } from '../dom/infinite-scroll.js';
-import { issueTerm, resolveIssue } from './github-issue.js';
 
 const media = { Accept: 'application/vnd.github.full+json' };
 const tags = new Set('a p br hr strong em b i s del blockquote pre code ul ol li h1 h2 h3 h4 h5 h6 table thead tbody tr th td img details summary kbd sup sub div span'.split(' '));
@@ -83,7 +82,7 @@ a { color: var(--github-comments-link, #0969da); text-decoration: none; }
 a:hover { text-decoration: underline; }
 header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; }
 header strong { font-size: 1rem; }
-article { border: 1px solid var(--github-comments-border, #8884); border-radius: .65rem; padding: .85rem 1rem; margin: 0 0 .75rem; min-width: 0; }
+article { text-align: start; border: 1px solid var(--github-comments-border, #8884); border-radius: .65rem; padding: .85rem 1rem; margin: 0 0 .75rem; min-width: 0; }
 .author { display: flex; align-items: center; justify-content: space-between; gap: .55rem; font-size: .875rem; }
 .identity, .comment-meta { display: flex; align-items: center; gap: .55rem; min-width: 0; }
 .identity { flex: 1; }
@@ -93,7 +92,7 @@ article { border: 1px solid var(--github-comments-border, #8884); border-radius:
 .comment-meta a:hover { opacity: 1; }
 .avatar { width: 30px; height: 30px; border-radius: 50%; flex: none; }
 time, [role=status], .meta { opacity: .72; font-size: .85rem; }
-.body { margin-top: .65rem; line-height: 1.6; overflow-wrap: anywhere; }
+.body { text-align: start; margin-top: .65rem; line-height: 1.6; overflow-wrap: anywhere; }
 .body > :first-child { margin-top: 0; }
 .body > :last-child { margin-bottom: 0; }
 .body img { max-width: 100%; height: auto; }
@@ -111,6 +110,36 @@ button:disabled { opacity: .5; cursor: default; }
 [hidden] { display: none !important; }
 @media (prefers-color-scheme: dark) { a { color: var(--github-comments-link, #58a6ff); } }
 `;
+
+/** Resolve the configured page key. No URL decoding or path normalization. */
+function issueTerm(term = 'pathname', document = globalThis.document) {
+  if (term === 'pathname') return document.location.pathname;
+  if (term === 'url') {
+    const url = new URL(document.location.href);
+    url.hash = '';
+    return url.href;
+  }
+  if (term === 'title') return document.title;
+  return term;
+}
+
+/** Resolve an exact issue title from GitHub search candidates. */
+async function resolveIssue(request, repo, term, { signal } = {}) {
+  if (!term || /[\r\n]/.test(term)) throw new TypeError('Invalid issue term.');
+  const phrase = '"' + term.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+  const query = 'repo:' + repo + ' is:issue in:title ' + phrase;
+  let matches = [];
+  for (let page = 1; page <= 10; page++) {
+    const result = await searchIssues(request, query, { signal, page, per_page: 100 });
+    if (!Array.isArray(result.items)) throw new TypeError('Invalid GitHub search response.');
+    if (result.incomplete_results) throw new Error('GitHub search is incomplete. Please retry.');
+    matches.push(...result.items.filter(issue => !issue.pull_request && issue.title === term));
+    if (matches.length > 1) throw new Error('Multiple Issues match this page. Specify an issue number.');
+    if (result.items.length < 100 || page * 100 >= result.total_count) break;
+    if (page === 10) throw new Error('Too many search results. Specify an issue number.');
+  }
+  return matches[0]?.number ?? null;
+}
 
 export class GitHubComments extends HTMLElement {
   static observedAttributes = ['repo', 'issue', 'issue-term', 'page-size', 'manual'];
