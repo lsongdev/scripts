@@ -1,67 +1,68 @@
-import { list, paginate, repositoryPath, segment, filePath } from './client.js';
+import { repositoryPath, segment, filePath } from './paths.js';
+import { list, paginate } from './pagination.js';
 
-export const getRepositories = (client, user, options) =>
-  list(client, user ? '/users/' + encodeURIComponent(user) + '/repos' : '/user/repos', options);
+export const getRepositories = (request, user, options) =>
+  list(request, user ? '/users/' + encodeURIComponent(user) + '/repos' : '/user/repos', options);
 
-export const repositories = (client, user, options) =>
-  paginate(query => getRepositories(client, user, query), options);
+export const repositories = (request, user, options) =>
+  paginate(query => getRepositories(request, user, query), options);
 
-export const getRepository = (client, repository, options) =>
-  client.request(repositoryPath(repository), options);
+export const getRepository = (request, repository, options) =>
+  request(repositoryPath(repository), options);
 
-export const getCommits = (client, repository, options) =>
-  list(client, repositoryPath(repository) + '/commits', options);
+export const getCommits = (request, repository, options) =>
+  list(request, repositoryPath(repository) + '/commits', options);
 
-export const getBranches = (client, repository, options) =>
-  list(client, repositoryPath(repository) + '/branches', options);
+export const getBranches = (request, repository, options) =>
+  list(request, repositoryPath(repository) + '/branches', options);
 
-export const getTags = (client, repository, options) =>
-  list(client, repositoryPath(repository) + '/tags', options);
+export const getTags = (request, repository, options) =>
+  list(request, repositoryPath(repository) + '/tags', options);
 
-export const getReleases = (client, repository, options) =>
-  list(client, repositoryPath(repository) + '/releases', options);
+export const getReleases = (request, repository, options) =>
+  list(request, repositoryPath(repository) + '/releases', options);
 
-export const getContents = (client, repository, path = '', options) =>
-  list(client, repositoryPath(repository) + '/contents/' + filePath(path), options);
+export const getContents = (request, repository, path = '', options) =>
+  list(request, repositoryPath(repository) + '/contents/' + filePath(path), options);
 
-export const createRepository = (client, body, options = {}) =>
-  client.request('/user/repos', { ...options, method: 'POST', body });
+export const createRepository = (request, body, options = {}) =>
+  request('/user/repos', { ...options, method: 'POST', body });
 
-export const updateRepository = (client, repository, body, options = {}) =>
-  client.request(repositoryPath(repository), { ...options, method: 'PATCH', body });
+export const updateRepository = (request, repository, body, options = {}) =>
+  request(repositoryPath(repository), { ...options, method: 'PATCH', body });
 
-export const getCommit = (client, repository, ref, options = {}) =>
-  client.request(repositoryPath(repository) + '/commits/' + segment(ref), options);
+export const getCommit = (request, repository, ref, options = {}) =>
+  request(repositoryPath(repository) + '/commits/' + segment(ref), options);
 
-export const getBranch = (client, repository, branch, options = {}) =>
-  client.request(repositoryPath(repository) + '/branches/' + segment(branch), options);
+export const getBranch = (request, repository, branch, options = {}) =>
+  request(repositoryPath(repository) + '/branches/' + segment(branch), options);
 
-export const getContributors = (client, repository, options = {}) =>
-  list(client, repositoryPath(repository) + '/contributors', options);
+export const getContributors = (request, repository, options = {}) =>
+  list(request, repositoryPath(repository) + '/contributors', options);
 
-export const getLanguages = (client, repository, options = {}) =>
-  client.request(repositoryPath(repository) + '/languages', options);
+export const getLanguages = (request, repository, options = {}) =>
+  request(repositoryPath(repository) + '/languages', options);
 
-export const getReadme = (client, repository, options = {}) =>
-  list(client, repositoryPath(repository) + '/readme', options);
+export const getReadme = (request, repository, options = {}) =>
+  list(request, repositoryPath(repository) + '/readme', options);
 
-export const putContents = (client, repository, path, body, options = {}) =>
-  client.request(repositoryPath(repository) + '/contents/' + filePath(path), { ...options, method: 'PUT', body });
+export const putContents = (request, repository, path, body, options = {}) =>
+  request(repositoryPath(repository) + '/contents/' + filePath(path), { ...options, method: 'PUT', body });
 
-export const deleteContents = (client, repository, path, body, options = {}) =>
-  client.request(repositoryPath(repository) + '/contents/' + filePath(path), { ...options, method: 'DELETE', body });
+export const deleteContents = (request, repository, path, body, options = {}) =>
+  request(repositoryPath(repository) + '/contents/' + filePath(path), { ...options, method: 'DELETE', body });
 
-export const getForks = (client, repository, options = {}) =>
-  list(client, repositoryPath(repository) + '/forks', options);
+export const getForks = (request, repository, options = {}) =>
+  list(request, repositoryPath(repository) + '/forks', options);
 
-export const createFork = (client, repository, body = {}, options = {}) =>
-  client.request(repositoryPath(repository) + '/forks', { ...options, method: 'POST', body });
+export const createFork = (request, repository, body = {}, options = {}) =>
+  request(repositoryPath(repository) + '/forks', { ...options, method: 'POST', body });
 
-export const getStargazers = (client, repository, options = {}) =>
-  list(client, repositoryPath(repository) + '/stargazers', options);
+export const getStargazers = (request, repository, options = {}) =>
+  list(request, repositoryPath(repository) + '/stargazers', options);
 
-export const starRepository = (client, repository, options = {}) =>
-  client.request('/user/starred' + repositoryPath(repository).slice(6), { ...options, method: 'PUT' });
+export const starRepository = (request, repository, options = {}) =>
+  request('/user/starred' + repositoryPath(repository).slice(6), { ...options, method: 'PUT' });
 
-export const unstarRepository = (client, repository, options = {}) =>
-  client.request('/user/starred' + repositoryPath(repository).slice(6), { ...options, method: 'DELETE' });
+export const unstarRepository = (request, repository, options = {}) =>
+  request('/user/starred' + repositoryPath(repository).slice(6), { ...options, method: 'DELETE' });

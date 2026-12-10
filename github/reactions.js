@@ -1,21 +1,22 @@
-import { repositoryPath, issuePath, list, idSegment } from './client.js';
+import { repositoryPath, issuePath, idSegment } from './paths.js';
+import { list } from './pagination.js';
 
 const commentReactionPath = (repository, id) => repositoryPath(repository) + '/issues/comments/' + idSegment(id) + '/reactions';
 
-export const getIssueReactions = (client, repository, number, options = {}) =>
-  list(client, issuePath(repository, number) + '/reactions', options);
+export const getIssueReactions = (request, repository, number, options = {}) =>
+  list(request, issuePath(repository, number) + '/reactions', options);
 
-export const createIssueReaction = (client, repository, number, body, options = {}) =>
-  client.request(issuePath(repository, number) + '/reactions', { ...options, method: 'POST', body });
+export const createIssueReaction = (request, repository, number, body, options = {}) =>
+  request(issuePath(repository, number) + '/reactions', { ...options, method: 'POST', body });
 
-export const deleteIssueReaction = (client, repository, number, id, options = {}) =>
-  client.request(issuePath(repository, number) + '/reactions/' + idSegment(id), { ...options, method: 'DELETE' });
+export const deleteIssueReaction = (request, repository, number, id, options = {}) =>
+  request(issuePath(repository, number) + '/reactions/' + idSegment(id), { ...options, method: 'DELETE' });
 
-export const getCommentReactions = (client, repository, id, options = {}) =>
-  list(client, commentReactionPath(repository, id), options);
+export const getCommentReactions = (request, repository, id, options = {}) =>
+  list(request, commentReactionPath(repository, id), options);
 
-export const createCommentReaction = (client, repository, id, body, options = {}) =>
-  client.request(commentReactionPath(repository, id), { ...options, method: 'POST', body });
+export const createCommentReaction = (request, repository, id, body, options = {}) =>
+  request(commentReactionPath(repository, id), { ...options, method: 'POST', body });
 
-export const deleteCommentReaction = (client, repository, id, reaction, options = {}) =>
-  client.request(commentReactionPath(repository, id) + '/' + idSegment(reaction), { ...options, method: 'DELETE' });
+export const deleteCommentReaction = (request, repository, id, reaction, options = {}) =>
+  request(commentReactionPath(repository, id) + '/' + idSegment(reaction), { ...options, method: 'DELETE' });

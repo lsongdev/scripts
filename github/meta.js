@@ -1,8 +1,8 @@
 
-export const getRateLimit = (client, options = {}) =>
-  client.request('/rate_limit', options);
+export const getRateLimit = (request, options = {}) =>
+  request('/rate_limit', options);
 
-export const renderMarkdown = (client, text, options = {}) => {
+export const renderMarkdown = (request, text, options = {}) => {
   const { mode, context, ...request } = options;
-  return client.request('/markdown', { ...request, method: 'POST', body: { text, mode, context }, responseType: 'text' });
+  return request('/markdown', { ...request, method: 'POST', body: { text, mode, context }, responseType: 'text' });
 };

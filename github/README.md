@@ -3,17 +3,21 @@
 Native ESM, no runtime dependencies, no automatic authentication or global state.
 
 ```js
-import { GitHubClient } from './index.js';
+import { createRequest } from './client.js';
+import { getIssue } from './issues.js';
+import { comments } from './comments.js';
 
-const github = new GitHubClient();
-const issue = await github.getIssue('owner/repo', 1);
-for await (const comment of github.comments('owner/repo', issue.number)) {
+const request = createRequest();
+const issue = await getIssue(request, 'owner/repo', 1);
+for await (const comment of comments(request, 'owner/repo', issue.number)) {
   console.log(comment.body);
 }
 ```
 
-Resource functions may also be imported individually and called with a
-`GitHubTransport` or `GitHubClient` as their first argument.
+Each endpoint is a named function accepting a request function as its first
+argument. Create a request function once per API/token configuration and
+share it across resource modules. Direct imports load only the required
+modules. The optional index.js only re-exports the public functions.
 
 ## API inventory
 
@@ -27,7 +31,9 @@ Resource functions may also be imported individually and called with a
 - `reactions.js`: `getIssueReactions`, `createIssueReaction`, `deleteIssueReaction`, `getCommentReactions`, `createCommentReaction`, `deleteCommentReaction`.
 - `search.js`: `searchRepositories`, `searchUsers`, `searchCode`, `searchCommits`.
 - `meta.js`: `getRateLimit`, `renderMarkdown`.
-- `client.js`: request transport, path validation, pagination helpers.
+- `client.js`: `createRequest`, `GITHUB_API` (HTTP, authentication and responses).
+- `paths.js`: internal path encoding and validation.
+- `pagination.js`: internal list and pagination helpers.
 
 List calls accept REST query keys, optional headers, responseType and AbortSignal. Async iterators
 fetch successive pages (perPage defaults to 100). Issue listing can include
@@ -40,6 +46,6 @@ Issue creation policies are outside this layer. Not an exhaustive REST SDK:
 additional endpoint groups can be added as separate modules. Use request()
 for endpoints not yet wrapped.
 
-The former integrations/github.js entry point remains compatible.
+The original five resource methods and request method remain available through the legacy integrations/github.js adapter. The new github/ API intentionally does not export a class or duplicate resource methods.
 
 The common REST surface is deliberately selective. GraphQL, OAuth, organization administration, billing, Git object plumbing, and binary release uploads remain outside the current wrappers. See https://docs.github.com/en/rest for endpoint-specific permissions and parameters.
