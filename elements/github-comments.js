@@ -77,7 +77,7 @@ function markdown(html, base) {
 }
 
 const css = `
-:host { display: block; color: var(--github-comments-color, inherit); color-scheme: light dark; font: inherit; }
+:host { display: block; color: var(--github-comments-color, inherit); color-scheme: light dark; font: inherit; text-align: start; }
 * { box-sizing: border-box; }
 a { color: var(--github-comments-link, #0969da); text-decoration: none; }
 a:hover { text-decoration: underline; }

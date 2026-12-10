@@ -30,11 +30,13 @@ test('example reads and paginates comments, sanitizes markdown, and switches iss
   await page.goto('/examples/github/');
   const widget = page.locator('github-comments');
   await expect(widget.locator('article')).toHaveCount(20);
+  await widget.evaluate(el => { el.parentElement.style.textAlign = 'center'; });
   const layout = await widget.locator('article').first().evaluate(article => {
     const author = article.querySelector('.author');
     const identity = author.querySelector('.identity');
     const details = author.querySelector('.comment-meta');
     return {
+      bodyAlign: getComputedStyle(article.querySelector('.body')).textAlign,
       color: getComputedStyle(identity.querySelector('a')).color,
       inherited: getComputedStyle(identity).color,
       left: identity.getBoundingClientRect().left,
@@ -43,6 +45,7 @@ test('example reads and paginates comments, sanitizes markdown, and switches iss
       headerRight: author.getBoundingClientRect().right,
     };
   });
+  expect(layout.bodyAlign).toBe('start');
   expect(layout.color).toBe(layout.inherited);
   expect(Math.abs(layout.left - layout.headerLeft)).toBeLessThan(1);
   expect(Math.abs(layout.right - layout.headerRight)).toBeLessThan(1);
