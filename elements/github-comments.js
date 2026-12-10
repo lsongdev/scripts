@@ -329,6 +329,7 @@ export class GitHubComments extends HTMLElement {
     author.append(identity, details);
     const body = node('div', null, 'body');
     body.className = 'body';
+    body.dir = 'auto';
     if (typeof comment.body_html === 'string') body.append(markdown(comment.body_html, base));
     else {
       body.classList.add('plain');

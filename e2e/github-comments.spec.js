@@ -46,6 +46,13 @@ test('example reads and paginates comments, sanitizes markdown, and switches iss
     };
   });
   expect(layout.bodyAlign).toBe('start');
+  const body = widget.locator('article').first().locator('.body');
+  await expect(body).toHaveAttribute('dir', 'auto');
+  await expect(body).toHaveCSS('direction', 'ltr');
+  const originalMarkup = await body.evaluate(el => { const markup = el.innerHTML; el.textContent = 'مرحبا بالعالم'; return markup; });
+  await expect(body).toHaveCSS('direction', 'rtl');
+  await expect(body).toHaveCSS('text-align', 'start');
+  await body.evaluate((el, markup) => { el.innerHTML = markup; }, originalMarkup);
   expect(layout.color).toBe(layout.inherited);
   expect(Math.abs(layout.left - layout.headerLeft)).toBeLessThan(1);
   expect(Math.abs(layout.right - layout.headerRight)).toBeLessThan(1);
