@@ -167,7 +167,7 @@ export class GitHubComments extends HTMLElement {
     const style = node('style', css);
     const header = node('header', null, 'header');
     this.#title = node('strong', 'Comments');
-    this.#source = link('View on GitHub', null);
+    this.#source = link('Leave a comment', null);
     this.#source.hidden = true;
     header.append(this.#title, this.#source);
     this.#list = node('div', null, 'list');

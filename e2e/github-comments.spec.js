@@ -115,7 +115,7 @@ test('matches page keys and exact issue titles through the component', async ({ 
   }));
   await widget.evaluate(el => { el.removeAttribute('issue'); });
   await expect(widget.getByRole('status')).toHaveText('No comments yet.');
-  await expect(widget.getByRole('link', { name: 'View on GitHub' })).toHaveAttribute('href', /\/issues\/2$/);
+  await expect(widget.getByRole('link', { name: 'Leave a comment' })).toHaveAttribute('href', /\/issues\/2$/);
   for (const term of ['url', 'title', 'stable-key']) {
     await widget.evaluate((el, value) => el.setAttribute('issue-term', value), term);
     await expect.poll(() => page.evaluate(() => searchKeys.at(-1))).toBe(expected[term] ?? term);
@@ -123,7 +123,7 @@ test('matches page keys and exact issue titles through the component', async ({ 
   }
   expect(await page.evaluate(() => searchKeys[0])).toBe(expected.pathname);
   await widget.evaluate(el => el.setAttribute('issue-term', 'missing'));
-  await expect(widget.getByRole('link', { name: 'View on GitHub' })).toBeHidden();
+  await expect(widget.getByRole('link', { name: 'Leave a comment' })).toBeHidden();
   await expect(widget.getByRole('status')).toHaveText('No comments yet.');
   await widget.evaluate(el => el.setAttribute('issue-term', 'ambiguous'));
   await expect(widget.getByRole('status')).toContainText('Multiple Issues');
