@@ -49,3 +49,19 @@ for endpoints not yet wrapped.
 The original five resource methods and request method remain available through the legacy integrations/github.js adapter. The new github/ API intentionally does not export a class or duplicate resource methods.
 
 The common REST surface is deliberately selective. GraphQL, OAuth, organization administration, billing, Git object plumbing, and binary release uploads remain outside the current wrappers. See https://docs.github.com/en/rest for endpoint-specific permissions and parameters.
+
+## Read-only Web Component
+
+```html
+<script type="module">
+  import { defineGitHubComments } from '../elements/github-comments.js';
+  defineGitHubComments();
+</script>
+<github-comments repo="utterance/utterances" issue="1" page-size="20"></github-comments>
+```
+
+See [the live-data example](../examples/github/index.html). The component
+reads public Issue comments using GitHub's HTML media type, renders a
+restricted HTML tree, and loads more on demand. It supports explicit Issue
+numbers, not automatic page matching or OAuth. The component can be styled
+with CSS custom properties and shadow parts; registration is explicit.
