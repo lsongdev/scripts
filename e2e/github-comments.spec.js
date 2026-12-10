@@ -26,6 +26,7 @@ async function mockGitHub(page) {
 
 test('example reads and paginates comments, sanitizes markdown, and switches issues', async ({ page }) => {
   await mockGitHub(page);
+  await page.addInitScript(() => { globalThis.IntersectionObserver = undefined; });
   await page.goto('/examples/github/');
   const widget = page.locator('github-comments');
   await expect(widget.locator('article')).toHaveCount(20);
@@ -46,4 +47,20 @@ test('example reads and paginates comments, sanitizes markdown, and switches iss
   await page.getByRole('button', { name: 'Load', exact: true }).click();
   await expect(widget.getByRole('status')).toContainText('not found');
   expect(await page.evaluate(() => githubRequests.filter(url => url.includes('/comments?')).length)).toBe(2);
+});
+
+test('scrolling automatically loads next page and keeps a full-width fallback', async ({ page }) => {
+  await mockGitHub(page);
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.goto('/examples/github/');
+  const widget = page.locator('github-comments');
+  await expect(widget.locator('article')).toHaveCount(20);
+  const button = widget.getByRole('button', { name: 'Load more' });
+  const width = await button.evaluate(el => ({ button: el.offsetWidth, footer: el.parentElement.clientWidth }));
+  expect(width.button).toBe(width.footer);
+  await button.scrollIntoViewIfNeeded();
+  await expect(widget.locator('article')).toHaveCount(21);
+  await expect(button).toBeHidden();
+  await expect(widget.locator('time').first()).toHaveAttribute('datetime', '2024-01-01T00:00:00.000Z');
+  await expect(widget.locator('time').first()).toHaveAttribute('title', /2024/);
 });

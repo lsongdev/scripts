@@ -95,3 +95,15 @@ export function formatDuration(duration, {
   if (duration.seconds) values.push(`${duration.seconds}${units.second ?? ''}`);
   return sign + (values.join(separator) || `0${units.second ?? ''}`);
 }
+
+/** Format the largest elapsed unit using the platform's localized relative time. */
+export function formatRelativeTime(value, { reference = new Date(), locale, numeric = 'auto' } = {}) {
+  const elapsed = difference(value, reference).totalMilliseconds;
+  const units = [
+    ['year', 365 * 86_400_000], ['month', 30 * 86_400_000],
+    ['week', 7 * 86_400_000], ['day', 86_400_000],
+    ['hour', 3_600_000], ['minute', 60_000], ['second', 1000],
+  ];
+  const [unit, size] = units.find(([, size]) => Math.abs(elapsed) >= size) || units.at(-1);
+  return new Intl.RelativeTimeFormat(locale, { numeric }).format(Math.trunc(elapsed / size) || 0, unit);
+}

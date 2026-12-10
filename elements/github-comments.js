@@ -2,6 +2,9 @@ import { createRequest } from '../github/client.js';
 import { getIssue } from '../github/issues.js';
 import { getComments } from '../github/comments.js';
 import { defineElement } from './define.js';
+import { formatRelativeTime } from '../datetime/format.js';
+import { observeInfiniteScroll } from '../dom/infinite-scroll.js';
+import { issueTerm, resolveIssue } from './github-issue.js';
 
 const media = { Accept: 'application/vnd.github.full+json' };
 const tags = new Set('a p br hr strong em b i s del blockquote pre code ul ol li h1 h2 h3 h4 h5 h6 table thead tbody tr th td img details summary kbd sup sub div span'.split(' '));
@@ -94,7 +97,9 @@ time, [role=status], .meta { opacity: .72; font-size: .85rem; }
 .body table { display: block; overflow: auto; border-collapse: collapse; }
 .body th, .body td { border: 1px solid #8885; padding: .35rem .6rem; }
 .plain { white-space: pre-wrap; }
-footer { display: flex; justify-content: center; align-items: center; gap: .75rem; flex-wrap: wrap; }
+footer { display: grid; gap: .6rem; text-align: center; }
+footer [role=status] { margin: 0; }
+footer button { width: 100%; min-height: 44px; }
 button { font: inherit; color: inherit; background: transparent; border: 1px solid #8886; border-radius: .4rem; padding: .45rem .8rem; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 [hidden] { display: none !important; }
@@ -102,8 +107,11 @@ button:disabled { opacity: .5; cursor: default; }
 `;
 
 export class GitHubComments extends HTMLElement {
-  static observedAttributes = ['repo', 'issue', 'page-size'];
+  static observedAttributes = ['repo', 'issue', 'issue-term', 'page-size', 'manual'];
   #controller;
+  #stopScroll;
+  #resolved;
+  issueResolver = resolveIssue;
   #scheduled = false;
   #page = 1;
   #count = 0;
@@ -144,11 +152,12 @@ export class GitHubComments extends HTMLElement {
   }
 
   connectedCallback() { this.#schedule(); }
-  disconnectedCallback() { this.#controller?.abort(); }
+  disconnectedCallback() { this.#controller?.abort(); this.#stopScroll?.(); }
   attributeChangedCallback() { if (this.isConnected) this.#schedule(); }
 
   #schedule() {
     this.#controller?.abort();
+    this.#stopScroll?.();
     if (this.#scheduled) return;
     this.#scheduled = true;
     queueMicrotask(() => {
@@ -159,21 +168,32 @@ export class GitHubComments extends HTMLElement {
 
   #config() {
     const repo = this.getAttribute('repo')?.trim() || '';
-    const issue = Number(this.getAttribute('issue'));
+    const explicit = this.getAttribute('issue');
+    const issue = explicit === null ? null : Number(explicit);
     const size = Number(this.getAttribute('page-size') || 20);
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || repo.split('/').some(part => part === '.' || part === '..')
-      || !Number.isSafeInteger(issue) || issue < 1
+      || (issue !== null && (!Number.isSafeInteger(issue) || issue < 1))
       || !Number.isInteger(size) || size < 1 || size > 100) {
-      throw new TypeError('Set repo="owner/name", a positive issue number and page-size (1–100).');
+      throw new TypeError('Set repo="owner/name", an optional positive issue number and page-size (1–100).');
     }
-    return { repo, issue, size, url: 'https://github.com/' + repo + '/issues/' + issue };
+    return { repo, issue, size };
+  }
+
+  #observe() {
+    this.#stopScroll?.();
+    if (!this.isConnected || this.hasAttribute('manual') || this.#busy || this.#done || this.#more.hidden) return;
+    this.#stopScroll = observeInfiniteScroll(this.#more, () => void this.loadMore(), {
+      signal: this.#controller?.signal,
+    });
   }
 
   #setBusy(busy) {
+    if (busy) this.#stopScroll?.();
     this.#busy = busy;
     this.#list.setAttribute('aria-busy', String(busy));
     this.#more.disabled = busy;
     this.#retry.disabled = busy;
+    if (!busy) this.#observe();
   }
 
   #error(error) {
@@ -189,6 +209,7 @@ export class GitHubComments extends HTMLElement {
     this.#controller?.abort();
     const controller = this.#controller = new AbortController();
     const { signal } = controller;
+    this.#resolved = undefined;
     this.#page = 1;
     this.#count = 0;
     this.#total = 0;
@@ -202,6 +223,19 @@ export class GitHubComments extends HTMLElement {
     this.#setBusy(true);
     try {
       const config = this.#config();
+      if (config.issue === null) {
+        const term = issueTerm(this.getAttribute('issue-term') ?? 'pathname', this.ownerDocument);
+        config.issue = await this.issueResolver(this.request, config.repo, term, { signal });
+      }
+      if (signal.aborted) return;
+      if (config.issue == null) {
+        this.#done = true;
+        this.#status.textContent = 'No comments yet.';
+        return;
+      }
+      if (!Number.isSafeInteger(config.issue) || config.issue < 1) throw new TypeError('Invalid resolved Issue number.');
+      config.url = 'https://github.com/' + config.repo + '/issues/' + config.issue;
+      this.#resolved = config;
       this.#source.href = config.url;
       this.#source.hidden = false;
       const issue = await getIssue(this.request, config.repo, config.issue, { signal });
@@ -228,7 +262,7 @@ export class GitHubComments extends HTMLElement {
     this.#setBusy(true);
     this.#status.textContent = 'Loading comments…';
     try {
-      await this.#load(this.#config(), signal);
+      await this.#load(this.#resolved, signal);
     } catch (error) {
       if (!signal.aborted) this.#error(error);
     } finally {
@@ -272,8 +306,9 @@ export class GitHubComments extends HTMLElement {
     author.append(link(comment.user?.login || 'Deleted user', comment.user?.html_url, base));
     const date = new Date(comment.created_at);
     if (Number.isFinite(date.valueOf())) {
-      const time = node('time', date.toLocaleDateString());
+      const time = node('time', formatRelativeTime(date, { locale: this.ownerDocument.documentElement.lang || undefined }));
       time.dateTime = date.toISOString();
+      time.title = date.toLocaleString();
       author.append(time);
     }
     if (comment.html_url) author.append(link('↗', comment.html_url, base));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dateParts, difference, formatDate, formatDuration, formatTime, parseDate } from '../datetime/format.js';
+import { dateParts, difference, formatDate, formatDuration, formatTime, formatRelativeTime, parseDate } from '../datetime/format.js';
 
 test('date formatting uses explicit IANA time zones and stable tokens', () => {
   const value = '2026-08-24T12:34:56.789Z';
@@ -29,4 +29,13 @@ test('elapsed time formats whole seconds as an unbounded minute clock', () => {
   assert.equal(formatTime(3_600), '60:00');
   assert.equal(formatTime(-1), '00:00');
   assert.throws(() => formatTime(Number.NaN), TypeError);
+});
+
+test('relative time uses localized largest units and preserves direction', () => {
+  const reference = '2026-12-10T12:00:00Z';
+  const options = { reference, locale: 'en', numeric: 'always' };
+  assert.equal(formatRelativeTime('2026-12-10T11:57:00Z', options), '3 minutes ago');
+  assert.equal(formatRelativeTime('2026-12-10T14:00:00Z', options), 'in 2 hours');
+  assert.equal(formatRelativeTime(reference, { reference, locale: 'en' }), 'now');
+  assert.equal(formatRelativeTime('2026-12-08T12:00:00Z', { ...options, locale: 'zh-CN' }), '2天前');
 });

@@ -44,6 +44,7 @@ There are currently no `stable` modules.
 | `dom/dialog.js` | `candidate` | Safe text/Node defaults, signal cleanup, explicit unsafe HTML, and dialog lifecycle have browser coverage. |
 | `dom/query.js` | `candidate` | Document XPath plus Document, Element, and ShadowRoot queries have Chromium/WebKit coverage. |
 | `dom/events.js` | `candidate` | EventTarget, disposer, AbortSignal, and real-browser delegation behavior are tested. |
+| `dom/infinite-scroll.js` | `candidate` | IntersectionObserver-based loading trigger with AbortSignal cleanup and no pagination ownership. |
 | `dom/nodes.js` | `candidate` | Node construction and explicit unsafe parsing have browser coverage; add Trusted Types guidance. |
 | `dom/form-data.js` | `candidate` | Repeated names, File values, and real HTMLFormElement behavior are tested. |
 | `dom/form-request.js` | `candidate` | Converts native successful controls and enctype/method/action semantics into a standard Request; binding and fetching remain explicit and abortable. |

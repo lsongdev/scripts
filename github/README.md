@@ -62,6 +62,16 @@ The common REST surface is deliberately selective. GraphQL, OAuth, organization 
 
 See [the live-data example](../examples/github/index.html). The component
 reads public Issue comments using GitHub's HTML media type, renders a
-restricted HTML tree, and loads more on demand. It supports explicit Issue
-numbers, not automatic page matching or OAuth. The component can be styled
+restricted HTML tree, and loads more on demand. It supports explicit Issue numbers and optional page matching, but not OAuth. The component can be styled
 with CSS custom properties and shadow parts; registration is explicit.
+
+When `issue` is omitted, the component searches for an exact Issue title
+using `issue-term` (default `pathname`, also `url`, `title`, or a literal
+key). An explicit issue number bypasses search. A caller may replace the
+`issueResolver(request, repo, term, { signal })` function, returning a
+positive Issue number or null, then call reload(). No caching or automatic
+Issue creation is performed. The URL mode excludes the fragment.
+
+Comments use relative time with the exact date in a tooltip. The full-width
+Load more button also serves as the automatic loading target. Set the
+`manual` attribute to disable automatic loading.
