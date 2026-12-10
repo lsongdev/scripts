@@ -84,7 +84,13 @@ a:hover { text-decoration: underline; }
 header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; }
 header strong { font-size: 1rem; }
 article { border: 1px solid var(--github-comments-border, #8884); border-radius: .65rem; padding: .85rem 1rem; margin: 0 0 .75rem; min-width: 0; }
-.author { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; font-size: .875rem; }
+.author { display: flex; align-items: center; justify-content: space-between; gap: .55rem; font-size: .875rem; }
+.identity, .comment-meta { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.identity { flex: 1; }
+.identity a { color: inherit; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.comment-meta { flex: none; margin-inline-start: auto; white-space: nowrap; }
+.comment-meta a { color: inherit; opacity: .72; }
+.comment-meta a:hover { opacity: 1; }
 .avatar { width: 30px; height: 30px; border-radius: 50%; flex: none; }
 time, [role=status], .meta { opacity: .72; font-size: .85rem; }
 .body { margin-top: .65rem; line-height: 1.6; overflow-wrap: anywhere; }
@@ -293,6 +299,10 @@ export class GitHubComments extends HTMLElement {
     const article = node('article', null, 'comment');
     const author = node('div', null, 'author');
     author.className = 'author';
+    const identity = node('div', null, 'identity');
+    identity.className = 'identity';
+    const details = node('div', null, 'comment-meta');
+    details.className = 'comment-meta';
     const avatar = safeURL(comment.user?.avatar_url, base);
     if (avatar) {
       const image = node('img');
@@ -301,17 +311,22 @@ export class GitHubComments extends HTMLElement {
       image.alt = '';
       image.loading = 'lazy';
       image.referrerPolicy = 'no-referrer';
-      author.append(image);
+      identity.append(image);
     }
-    author.append(link(comment.user?.login || 'Deleted user', comment.user?.html_url, base));
+    identity.append(link(comment.user?.login || 'Deleted user', comment.user?.html_url, base));
     const date = new Date(comment.created_at);
     if (Number.isFinite(date.valueOf())) {
       const time = node('time', formatRelativeTime(date, { locale: this.ownerDocument.documentElement.lang || undefined }));
       time.dateTime = date.toISOString();
       time.title = date.toLocaleString();
-      author.append(time);
+      details.append(time);
     }
-    if (comment.html_url) author.append(link('↗', comment.html_url, base));
+    if (comment.html_url) {
+      const permalink = link('↗', comment.html_url, base);
+      permalink.setAttribute('aria-label', 'View comment on GitHub');
+      details.append(permalink);
+    }
+    author.append(identity, details);
     const body = node('div', null, 'body');
     body.className = 'body';
     if (typeof comment.body_html === 'string') body.append(markdown(comment.body_html, base));

@@ -30,6 +30,22 @@ test('example reads and paginates comments, sanitizes markdown, and switches iss
   await page.goto('/examples/github/');
   const widget = page.locator('github-comments');
   await expect(widget.locator('article')).toHaveCount(20);
+  const layout = await widget.locator('article').first().evaluate(article => {
+    const author = article.querySelector('.author');
+    const identity = author.querySelector('.identity');
+    const details = author.querySelector('.comment-meta');
+    return {
+      color: getComputedStyle(identity.querySelector('a')).color,
+      inherited: getComputedStyle(identity).color,
+      left: identity.getBoundingClientRect().left,
+      right: details.getBoundingClientRect().right,
+      headerLeft: author.getBoundingClientRect().left,
+      headerRight: author.getBoundingClientRect().right,
+    };
+  });
+  expect(layout.color).toBe(layout.inherited);
+  expect(Math.abs(layout.left - layout.headerLeft)).toBeLessThan(1);
+  expect(Math.abs(layout.right - layout.headerRight)).toBeLessThan(1);
   await expect(widget.locator('strong').last()).toHaveText('Comment 20');
   await expect(widget.locator('article script, article iframe, article img, article a[href^="javascript:"]')).toHaveCount(0);
   await widget.getByRole('button', { name: 'Load more' }).click();
