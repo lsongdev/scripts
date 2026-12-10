@@ -8,6 +8,21 @@ export function repositoryPath(repository) {
   return '/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name);
 }
 
+export function segment(value) {
+  const text = String(value);
+  if (!text || text === '.' || text === '..' || value == null) throw new TypeError('Invalid path segment');
+  return encodeURIComponent(text);
+}
+
+export function idSegment(value) {
+  if (!/^[1-9][0-9]*$/.test(String(value))) throw new TypeError('Invalid positive ID');
+  return String(value);
+}
+
+export function filePath(path) {
+  return path ? path.split('/').map(segment).join('/') : '';
+}
+
 export function issuePath(repository, number) {
   if (!Number.isSafeInteger(Number(number)) || Number(number) < 1) {
     throw new TypeError('issue number must be a positive integer');
@@ -22,7 +37,7 @@ export class GitHubTransport {
     this.token = token;
   }
 
-  async request(path, { method = 'GET', body, headers, signal, query } = {}) {
+  async request(path, { method = 'GET', body, headers, signal, query, responseType = 'json' } = {}) {
     const url = new URL(path, this.api);
     if (url.origin !== this.api.origin) throw new TypeError('Cross-origin GitHub API request');
     for (const [key, value] of Object.entries(query || {})) {
@@ -43,12 +58,16 @@ export class GitHubTransport {
       error.response = response;
       throw error;
     }
-    return response.status === 204 ? null : response.json();
+    if (response.status === 204 || response.status === 205) return null;
+    if (responseType === 'text') return response.text();
+    if (responseType === 'blob') return response.blob();
+    if (responseType === 'response') return response;
+    return response.json();
   }
 }
 
-export function list(client, path, { signal, ...query } = {}) {
-  return client.request(path, { signal, query });
+export function list(client, path, { signal, headers, responseType, ...query } = {}) {
+  return client.request(path, { signal, headers, responseType, query });
 }
 
 export async function* paginate(load, { perPage = 100, signal, ...query } = {}) {

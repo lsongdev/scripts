@@ -26,3 +26,6 @@ export const updateComment = (client, repository, id, body, options) =>
 
 export const deleteComment = (client, repository, id, options) =>
   client.request(commentPath(repository, id), { ...options, method: 'DELETE' });
+
+export const getRepositoryComments = (client, repository, options = {}) =>
+  list(client, repositoryPath(repository) + '/issues/comments', options);

@@ -15,13 +15,21 @@ for await (const comment of github.comments('owner/repo', issue.number)) {
 Resource functions may also be imported individually and called with a
 `GitHubTransport` or `GitHubClient` as their first argument.
 
-- client.js: HTTP transport, common resource paths, pagination.
-- repositories.js: repositories, commits, branches, tags, releases, contents.
-- users.js: public user or authenticated user.
-- issues.js: list, search, read, create, update.
-- comments.js: list, read, create, update, delete issue comments.
+## API inventory
 
-List calls accept REST query keys and an optional AbortSignal. Async iterators
+- `repositories.js`: `getRepositories`, `repositories`, `getRepository`, `getCommits`, `getBranches`, `getTags`, `getReleases`, `getContents`, `createRepository`, `updateRepository`, `getCommit`, `getBranch`, `getContributors`, `getLanguages`, `getReadme`, `putContents`, `deleteContents`, `getForks`, `createFork`, `getStargazers`, `starRepository`, `unstarRepository`.
+- `users.js`: `getUser`, `getFollowers`, `getFollowing`, `getStarred`, `getUserOrganizations`, `getOrganization`, `getOrganizationRepositories`, `getAuthenticatedUserEmails`.
+- `issues.js`: `getIssues`, `issues`, `getIssue`, `createIssue`, `updateIssue`, `searchIssues`, `getIssueLabels`, `getLabels`, `createLabel`, `addIssueLabels`, `setIssueLabels`, `removeIssueLabel`, `getMilestones`, `getAssignees`, `lockIssue`, `unlockIssue`.
+- `comments.js`: `getComments`, `comments`, `getComment`, `createComment`, `updateComment`, `deleteComment`, `getRepositoryComments`.
+- `pulls.js`: `getPullRequests`, `getPullRequest`, `createPullRequest`, `updatePullRequest`, `mergePullRequest`, `getPullRequestFiles`, `getPullRequestCommits`, `getPullRequestReviews`, `createPullRequestReview`, `getPullRequestReviewComments`, `createPullRequestReviewComment`, `requestPullRequestReviewers`.
+- `releases.js`: `getRelease`, `getLatestRelease`, `getReleaseByTag`, `createRelease`, `updateRelease`, `deleteRelease`, `getReleaseAssets`.
+- `actions.js`: `getWorkflows`, `getWorkflow`, `getWorkflowRuns`, `getRunsForWorkflow`, `getWorkflowRun`, `getWorkflowJobs`, `getWorkflowArtifacts`, `dispatchWorkflow`, `rerunWorkflow`, `cancelWorkflow`.
+- `reactions.js`: `getIssueReactions`, `createIssueReaction`, `deleteIssueReaction`, `getCommentReactions`, `createCommentReaction`, `deleteCommentReaction`.
+- `search.js`: `searchRepositories`, `searchUsers`, `searchCode`, `searchCommits`.
+- `meta.js`: `getRateLimit`, `renderMarkdown`.
+- `client.js`: request transport, path validation, pagination helpers.
+
+List calls accept REST query keys, optional headers, responseType and AbortSignal. Async iterators
 fetch successive pages (perPage defaults to 100). Issue listing can include
 pull requests, and search results use GitHub's standard search response shape.
 
@@ -33,3 +41,5 @@ additional endpoint groups can be added as separate modules. Use request()
 for endpoints not yet wrapped.
 
 The former integrations/github.js entry point remains compatible.
+
+The common REST surface is deliberately selective. GraphQL, OAuth, organization administration, billing, Git object plumbing, and binary release uploads remain outside the current wrappers. See https://docs.github.com/en/rest for endpoint-specific permissions and parameters.
