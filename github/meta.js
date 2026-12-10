@@ -3,6 +3,6 @@ export const getRateLimit = (request, options = {}) =>
   request('/rate_limit', options);
 
 export const renderMarkdown = (request, text, options = {}) => {
-  const { mode, context, ...request } = options;
-  return request('/markdown', { ...request, method: 'POST', body: { text, mode, context }, responseType: 'text' });
+  const { mode, context, ...requestOptions } = options;
+  return request('/markdown', { ...requestOptions, method: 'POST', body: { text, mode, context }, responseType: 'text' });
 };
