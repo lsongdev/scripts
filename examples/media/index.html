@@ -1,43 +1,150 @@
-<h1>Media API Example</h1>
-<p><a href="./recorder.html">Explicit microphone recorder</a></p>
-<script type="module" src="./index.js"></script>
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media APIs</title>
+<style>
+  [data-preview] { width: min(100%, 40rem); }
+</style>
 
-<div class="panel">
-  <h3 class="panel-header">Devices</h3>
-  <form class="panel-body">
-    <button id="refresh" type="button">List devices</button>
-    <div class="form-field">
-      <label for="audioinputs">Audio Input:</label>
-      <select id="audioinputs"></select>
-    </div>
-    <div class="form-field">
-      <label for="audiooutputs">Audio Output:</label>
-      <select id="audiooutputs"></select>
-    </div>
-    <div class="form-field">
-      <label for="videoinputs">Video Output:</label>
-      <select id="videoinputs"></select>
-    </div>
-  </form>
-  <div class="panel-footer">
-  </div>
-</div>
+<h1 lang="en">Media APIs</h1>
 
-<div class="panel">
-  <h3 class="panel-header">Explicit camera element</h3>
-  <camera-view></camera-view>
-  <button id="camera-view-start" type="button">Start camera view</button>
-  <button id="camera-view-stop" type="button">Stop camera view</button>
-</div>
+<section lang="en" aria-labelledby="related-title">
+  <h2 id="related-title">Playback and recording</h2>
+  <ul>
+    <li><a href="./player.html">Audio player</a></li>
+    <li><a href="./recorder.html">Microphone recorder</a></li>
+  </ul>
+</section>
 
-<div class="panel">
-  <h3 class="panel-header">Media</h3>
-  <div class="panel-body">
-    <video></video>
-  </div>
-  <div class="panel-footer">
-    <button id="camera" class="button">camera</button>
-    <button id="screen" class="button">screen</button>
-    <button id="stop" class="button">stop</button>
-  </div>
-</div>
+<section lang="en" aria-labelledby="devices-title">
+  <h2 id="devices-title">Media devices</h2>
+  <button type="button" id="list-devices">List devices</button>
+  <output id="device-status"></output>
+  <dl id="devices" hidden>
+    <dt>Audio inputs</dt><dd data-kind="audioinput"></dd>
+    <dt>Audio outputs</dt><dd data-kind="audiooutput"></dd>
+    <dt>Video inputs</dt><dd data-kind="videoinput"></dd>
+  </dl>
+</section>
+
+<section lang="en" id="capture" aria-labelledby="capture-title">
+  <h2 id="capture-title">Camera and screen preview</h2>
+  <button type="button" data-source="camera">Start camera</button>
+  <button type="button" data-source="screen">Share screen</button>
+  <button type="button" data-stop disabled>Stop preview</button>
+  <output>Idle</output>
+  <p><video data-preview muted playsinline aria-label="Camera or screen preview" hidden></video></p>
+</section>
+
+<section lang="en" id="camera-element" aria-labelledby="camera-title">
+  <h2 id="camera-title">Camera Web Component</h2>
+  <button type="button" data-source="camera">Start camera view</button>
+  <button type="button" data-stop disabled>Stop camera view</button>
+  <output>Idle</output>
+  <div data-preview hidden><camera-view></camera-view></div>
+</section>
+
+<script type="module">
+  import { defineCamera } from '../../elements/camera.js';
+  import { listDevices, requestCamera, requestDisplay, stopMediaStream } from '../../media/capture.js';
+  import { attachMediaStream, playMedia } from '../../media/video.js';
+
+  defineCamera();
+
+  const list = document.querySelector('#list-devices');
+  const devices = document.querySelector('#devices');
+  const deviceStatus = document.querySelector('#device-status');
+
+  list.addEventListener('click', async () => {
+    list.disabled = true;
+    deviceStatus.value = 'Listing devices…';
+    try {
+      const available = await listDevices();
+      for (const group of devices.querySelectorAll('[data-kind]')) {
+        const names = available.filter(device => device.kind === group.dataset.kind)
+          .map((device, index) => device.label || `Unnamed device ${index + 1}`);
+        group.textContent = names.join(', ') || 'None found';
+      }
+      devices.hidden = false;
+      deviceStatus.value = '';
+    } catch (error) {
+      deviceStatus.value = error.message;
+    } finally {
+      list.disabled = false;
+    }
+  });
+
+  function bindPreview(section, { video, open, close }) {
+    const preview = section.querySelector('[data-preview]');
+    const starters = section.querySelectorAll('[data-source]');
+    const stop = section.querySelector('[data-stop]');
+    const status = section.querySelector('output');
+    let active;
+
+    function finish(message) {
+      if (!active) return;
+      active.abort();
+      active = undefined;
+      close?.();
+      preview.hidden = true;
+      stop.disabled = true;
+      for (const button of starters) button.disabled = false;
+      status.value = message;
+    }
+
+    for (const button of starters) {
+      button.addEventListener('click', async () => {
+        if (active) return;
+        active = new AbortController();
+        const { signal } = active;
+        for (const start of starters) start.disabled = true;
+        stop.disabled = false;
+        status.value = 'Waiting for capture…';
+
+        try {
+          const stream = await open(button.dataset.source, signal);
+          signal.throwIfAborted();
+          const [track] = stream.getVideoTracks();
+          if (!track || track.readyState === 'ended') {
+            finish('Capture ended.');
+            return;
+          }
+          track.onended = () => finish('Capture ended.');
+          signal.addEventListener('abort', () => { track.onended = null; }, { once: true });
+          preview.hidden = false;
+          await playMedia(video, { signal });
+          if (!signal.aborted) status.value = 'Preview active.';
+        } catch (error) {
+          if (!signal.aborted) finish(error.message);
+        }
+      });
+    }
+
+    stop.addEventListener('click', () => finish('Preview stopped.'));
+    addEventListener('pagehide', () => finish('Preview stopped.'));
+  }
+
+  const capture = document.querySelector('#capture');
+  const video = capture.querySelector('video');
+  bindPreview(capture, {
+    video,
+    async open(source, signal) {
+      const stream = await (source === 'camera' ? requestCamera() : requestDisplay());
+      if (signal.aborted) {
+        stopMediaStream(stream);
+        signal.throwIfAborted();
+      }
+      signal.addEventListener('abort', () => stopMediaStream(stream), { once: true });
+      attachMediaStream(video, stream, { signal });
+      return stream;
+    },
+  });
+
+  const cameraSection = document.querySelector('#camera-element');
+  const camera = cameraSection.querySelector('camera-view');
+  bindPreview(cameraSection, {
+    video: camera.video,
+    open: (_source, signal) => camera.start({ play: false, signal }),
+    close: () => camera.stop(),
+  });
+</script>

@@ -1,39 +1,52 @@
-<script type="importmap">
-  {
-    "imports": {
-      "htm": "https://esm.sh/htm@3.1.1",
-      "preact": "https://esm.sh/preact@10.29.8",
-      "preact/hooks": "https://esm.sh/preact@10.29.8/hooks"
-    }
-  }
-</script>
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio player example</title>
+
+<h1 lang="en">Audio player</h1>
+<h2 lang="en">Local playlist</h2>
+<label lang="en">Audio files <input id="files" type="file" accept="audio/*" multiple></label>
+<label lang="en" for="tracks">Track</label>
+<select lang="en" id="tracks" disabled>
+  <option>No tracks selected</option>
+</select>
+<p><audio lang="en" controls preload="metadata" aria-label="Audio playback" hidden></audio></p>
+<output lang="en" id="status"></output>
+
 <script type="module">
-  import { defineElement } from '../../elements/define.js';
-  import { render, h } from '../../adapters/preact/index.js';
+  const files = document.querySelector('#files');
+  const tracks = document.querySelector('#tracks');
+  const audio = document.querySelector('audio');
+  const status = document.querySelector('#status');
+  let url;
 
-  const react = App => {
-    return class extends HTMLElement {
-      connectedCallback() {
-        const props = [...this.attributes].reduce((props, attr, i) => {
-          props[attr.name] = attr.value;
-          return props;
-        }, {});
-        render(h(App, props), this);
-      }
+  function loadTrack() {
+    const file = tracks.disabled ? null : files.files[Number(tracks.value)];
+    const previousURL = url;
+    url = file ? URL.createObjectURL(file) : undefined;
+    if (url) {
+      audio.src = url;
+    } else {
+      audio.removeAttribute('src');
+      audio.load();
     }
-  };
+    if (previousURL) URL.revokeObjectURL(previousURL);
+    audio.hidden = !file;
+    status.value = '';
+  }
 
-  defineElement('music-player', react(props => {
-    const { playlist } = props;
-    return h('div', { className: 'music-player' }, [
-      h('div', { className: 'music-player-container' }, [
-        h('img', { className: 'music-player-cover' }),
-        h('div', { className: 'music-player-info' }, [
-          h('h4', null, "Test"),
-          h('span', null, "Test"),
-        ]),
-      ]),
-    ]);
-  }));
+  files.addEventListener('change', () => {
+    const options = Array.from(files.files, (file, index) => new Option(file.name, index));
+    tracks.replaceChildren(...(options.length ? options : [new Option('No tracks selected')]));
+    tracks.disabled = !options.length;
+    loadTrack();
+  });
+
+  tracks.addEventListener('change', loadTrack);
+  audio.addEventListener('error', () => {
+    if (url) status.value = 'This audio file could not be played.';
+  });
+  addEventListener('pagehide', event => {
+    if (!event.persisted && url) URL.revokeObjectURL(url);
+  });
 </script>
-<music-player playlist=""></music-player>

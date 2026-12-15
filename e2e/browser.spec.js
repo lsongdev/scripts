@@ -123,6 +123,57 @@ test('every core leaf module imports without starting work', async ({ page }) =>
   }
 });
 
+test('audio player opens local tracks and plays them without autoplay', async ({ page }) => {
+  function wav(name, seconds) {
+    const sampleRate = 8000;
+    const audioBytes = sampleRate * seconds * 2;
+    const buffer = Buffer.alloc(44 + audioBytes);
+    buffer.write('RIFF', 0);
+    buffer.writeUInt32LE(buffer.length - 8, 4);
+    buffer.write('WAVEfmt ', 8);
+    buffer.writeUInt32LE(16, 16);
+    buffer.writeUInt16LE(1, 20);
+    buffer.writeUInt16LE(1, 22);
+    buffer.writeUInt32LE(sampleRate, 24);
+    buffer.writeUInt32LE(sampleRate * 2, 28);
+    buffer.writeUInt16LE(2, 32);
+    buffer.writeUInt16LE(16, 34);
+    buffer.write('data', 36);
+    buffer.writeUInt32LE(audioBytes, 40);
+    return { name, mimeType: 'audio/wav', buffer };
+  }
+
+  await page.goto('/examples/media/');
+  await expect(page.getByRole('link', { name: 'Audio player', exact: true })).toHaveAttribute('href', './player.html');
+  await page.goto('/examples/');
+  await page.getByRole('link', { name: 'Audio Player', exact: true }).click();
+
+  const files = page.getByLabel('Audio files');
+  const tracks = page.getByLabel('Track', { exact: true });
+  const audio = page.locator('audio');
+  await expect(tracks).toBeDisabled();
+  await expect(audio).toBeHidden();
+
+  await files.setInputFiles([wav('first.wav', 2), wav('second.wav', 3)]);
+  await expect(tracks.locator('option')).toHaveText(['first.wav', 'second.wav']);
+  await expect(audio).toHaveJSProperty('duration', 2);
+  await expect(audio).toHaveJSProperty('paused', true);
+
+  await audio.evaluate(async media => {
+    media.muted = true;
+    await media.play();
+  });
+  await expect.poll(() => audio.evaluate(media => media.currentTime)).toBeGreaterThan(0);
+
+  await tracks.selectOption('1');
+  await expect(audio).toHaveJSProperty('duration', 3);
+  await expect(audio).toHaveJSProperty('paused', true);
+
+  await files.setInputFiles([]);
+  await expect(tracks).toBeDisabled();
+  await expect(audio).toBeHidden();
+});
+
 test('browser contract harness passes', async ({ page }) => {
   const errors = collectRuntimeErrors(page);
   await page.goto('/tests/browser.html');
