@@ -188,6 +188,23 @@ createStorage({ namespace = '', storage = localStorage, cache = true } = {})
 - The optional in-memory cache is local to the created view and kept consistent with its own writes/removes/clear.
 - Cross-document `StorageEvent` synchronization and JSON serialization are separate policies, not implicit behavior.
 
+### `storage/indexeddb.js`
+
+```js
+openDatabase(name, { version, upgrade, onBlocked, indexedDB } = {}) => Promise<IDBDatabase>
+requestResult(request) => Promise<result>
+transactionDone(transaction) => Promise<void>
+runTransaction(database, storeNames, mode, operation) => Promise<result>
+```
+
+- `upgrade(database, { oldVersion, newVersion, transaction })` runs synchronously during the
+  native schema upgrade. A thrown error aborts the upgrade. `onBlocked` receives the
+  native event. Handle `versionchange` on the returned database and close it when appropriate.
+- Attach `requestResult` to a pending request and `transactionDone` to a newly created transaction.
+- `runTransaction` passes the native transaction to `operation` and resolves after commit.
+  Await IndexedDB requests inside the callback. Perform network requests, timers, and other
+  unrelated asynchronous work before starting the transaction.
+
 ### `streams/text.js`
 
 ```js
@@ -267,7 +284,7 @@ playNoise(context, type, duration?, options?) -> { source, gain, stop }
 - Note names use scientific pitch notation and accept sharps/flats; presentation, tuning systems beyond an explicit A4 reference, and MIDI transport are separate concerns.
 - White, pink, and brown noise buffers are generated explicitly. Randomness may be injected for deterministic testing; this is signal generation, not cryptographic randomness.
 - Playback helpers return native nodes plus an idempotent `stop()` and honor `AbortSignal`; the caller owns the AudioContext lifecycle.
-- Named game/environment effects are recipes in `labs/audio/`, not core signal-processing contracts.
+- Named game/environment effects are experimental recipes in `audio/effects.js`.
 
 ## Recovered candidate surfaces
 

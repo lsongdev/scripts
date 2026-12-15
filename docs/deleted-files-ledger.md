@@ -10,7 +10,7 @@ This ledger closes the false assumption that a missing in-repository import mean
 | `examples/media/recorder.html` | Rebuilt at the same example path over `media/recording.js`; permission, track cleanup, and object-URL cleanup are explicit. |
 | `canvas.js`, `color.js` | Recovered in `graphics/canvas.js` and `graphics/color.js`. |
 | `animate/easing.js`, `animate/fn.js`, `animate/tween.js` | Recovered as `animation/easing.js`, `animation/tween.js`, and `animation/web.js`. |
-| `animate/effect.js`, `animate/matrix.js`, `animate/ripple.js`, `examples/noise.html`, `examples/tween/*` | Recovered as `labs/animation/` matrix, particle, and ripple recipes with injected targets, cancellable RAF/Web Animations, pointer events, and style cleanup. No global event-property writes. |
+| `animate/effect.js`, `animate/matrix.js`, `animate/ripple.js`, `examples/noise.html`, `examples/tween/*` | Recovered as matrix, particle, and ripple recipes in `animation/` with injected targets, cancellable RAF/Web Animations, pointer events, and style cleanup. No global event-property writes. |
 | `crypto/base32.js`, `crypto/base64.js`, `crypto/bech32.js`, incomplete `crypto/md5.js`, hex portion of `string.js`, empty `bytes.js` | Recovered as strict byte modules under `encoding/` and legacy-only `crypto/md5.js`. |
 | `crypto/csr.js` | Recovered as dependency-free PKCS#10 in `crypto/csr.js`; algorithm/OID agreement, subject string types, RSA PKCS#1/PSS and ECDSA signature encoding are verified through OpenSSL. |
 | `crypto.js`, `crypto/index.js`, `crypto/sha.js` | Narrow targets are `crypto/digest.js`, `crypto/keys.js`, and `crypto/pem.js`; broad barrels and duplicate SHA wrappers are not restored. |

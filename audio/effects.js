@@ -3,7 +3,7 @@ import {
   createGain,
   createNoiseSource,
   createOscillator,
-} from '../../media/audio.js';
+} from '../media/audio.js';
 
 function startSources(sources, { duration, signal } = {}) {
   signal?.throwIfAborted();

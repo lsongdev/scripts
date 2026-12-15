@@ -55,6 +55,7 @@ const coreModules = [
   '/navigation/router.js',
   '/net/websocket.js',
   '/net/webrtc.js',
+  '/storage/indexeddb.js',
   '/storage/local.js',
   '/storage/cookies.js',
   '/storage/snapshot.js',
@@ -80,7 +81,6 @@ const examplePages = [
   '/examples/dom/sidebar.html',
   '/examples/dom/storage-backup.html',
   '/examples/dom/tabs.html',
-  '/examples/dom/table.html',
   '/examples/file/',
   '/examples/hid/',
   '/examples/location/',
@@ -91,7 +91,7 @@ const examplePages = [
   '/examples/router/',
   '/examples/serialport/',
   '/examples/services/',
-  '/examples/sensor/',
+  '/examples/device/',
   '/examples/time/',
   '/examples/usb/',
   '/examples/webrtc/',
@@ -203,11 +203,19 @@ test('geolocation helper returns the native browser position', async ({ page, co
 });
 
 test('autonomous data table renders idempotently across engines', async ({ page }) => {
-  await page.goto('/examples/dom/table.html');
+  await page.goto('/tests/blank.html');
+  await page.evaluate(async () => {
+    const { defineDataTable } = await import('/elements/table.js');
+    defineDataTable();
+    const table = document.createElement('data-table');
+    table.columns = [{ key: 'name', title: 'Name' }, { key: 'role', title: 'Role' }];
+    table.rows = [{ name: 'Ada', role: 'Engineer' }, { name: 'Lin', role: 'Designer' }];
+    document.body.append(table);
+  });
   await expect(page.locator('data-table thead th')).toHaveCount(2);
   await expect(page.locator('data-table tbody tr')).toHaveCount(2);
   await page.locator('data-table').evaluate(table => {
-    table.data = [{ name: 'Updated', role: 'Tester' }];
+    table.rows = [{ name: 'Updated', role: 'Tester' }];
   });
   await expect(page.locator('data-table tbody tr')).toHaveCount(1);
   await expect(page.locator('data-table tbody')).toContainText('Updated');

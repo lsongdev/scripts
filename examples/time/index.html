@@ -1,18 +1,173 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Date and time example</title>
-</head>
-<body>
-  <h1>Date and time</h1>
-  <x-time datetime="2026-08-24T12:34:56Z" timezone="UTC"></x-time>
-  <x-time datetime="2026-08-24T12:34:56Z" timezone="Asia/Shanghai" format="{yyyy}/{MM}/{dd} {HH}:{mm}"></x-time>
-  <x-time relative datetime="2038-01-19T03:14:07Z" update-interval="1000"></x-time>
-  <script type="module">
-    import { defineTime } from '../../elements/time.js';
-    defineTime();
-  </script>
-</body>
-</html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date and time examples</title>
+
+<h1 lang="en">Date and time</h1>
+
+<section lang="en" aria-labelledby="live-title">
+  <h2 id="live-title">Live clocks</h2>
+  <dl id="clocks">
+    <dt>UTC</dt>
+    <dd><x-time timezone="UTC" format="{time}" update-interval="1000"></x-time></dd>
+    <dt>New York</dt>
+    <dd><x-time timezone="America/New_York" format="{time}" update-interval="1000"></x-time></dd>
+    <dt>Shanghai</dt>
+    <dd><x-time timezone="Asia/Shanghai" format="{time}" update-interval="1000"></x-time></dd>
+  </dl>
+  <button type="button" id="clock-toggle">Pause clocks</button>
+</section>
+
+<section lang="en" aria-labelledby="format-title">
+  <h2 id="format-title">Time zones and formatting</h2>
+  <fieldset id="format-controls">
+    <legend>Format an instant</legend>
+    <label for="instant">Date and time (UTC)</label>
+    <input id="instant" type="datetime-local" value="2026-08-24T22:34:56" step="1" required>
+    <label for="time-zone">Display time zone</label>
+    <select id="time-zone">
+      <option value="UTC">UTC</option>
+      <option value="America/New_York">New York</option>
+      <option value="Asia/Shanghai" selected>Shanghai</option>
+      <option value="Asia/Kathmandu">Kathmandu</option>
+    </select>
+    <label for="date-pattern">Format</label>
+    <input id="date-pattern" value="{datetime}" aria-describedby="format-help">
+    <p id="format-help">Try <code>{date}</code>, <code>{time}</code>, or <code>{dd}/{MM}/{yyyy} {HH}:{mm}</code>.</p>
+  </fieldset>
+  <p>Formatted result <output id="formatted"><x-time></x-time></output></p>
+  <output id="format-error"></output>
+  <table id="zone-comparison">
+    <caption>The same instant in four time zones</caption>
+    <thead>
+      <tr><th scope="col">Time zone</th><th scope="col">Local date and time</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">UTC</th><td><time data-zone="UTC"></time></td></tr>
+      <tr><th scope="row">New York</th><td><time data-zone="America/New_York"></time></td></tr>
+      <tr><th scope="row">Shanghai</th><td><time data-zone="Asia/Shanghai"></time></td></tr>
+      <tr><th scope="row">Kathmandu</th><td><time data-zone="Asia/Kathmandu"></time></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section lang="en" aria-labelledby="duration-title">
+  <h2 id="duration-title">Duration and relative time</h2>
+  <fieldset id="duration-controls">
+    <legend>Compare two instants</legend>
+    <label for="reference">Reference (UTC)</label>
+    <input id="reference" type="datetime-local" value="2026-08-24T22:34:56" step="1" required>
+    <label for="target">Target (UTC)</label>
+    <input id="target" type="datetime-local" value="2026-08-25T01:37:01" step="1" required>
+    <button type="button" id="swap-times">Swap times</button>
+    <label for="locale">Relative time language</label>
+    <select id="locale">
+      <option value="en">English</option>
+      <option value="fr">French</option>
+      <option value="ja">Japanese</option>
+    </select>
+  </fieldset>
+  <output id="duration-error"></output>
+  <dl>
+    <dt>Signed duration</dt>
+    <dd><output id="signed-duration"></output></dd>
+    <dt>Elapsed minutes and seconds</dt>
+    <dd><output id="elapsed-time"></output></dd>
+    <dt>Relative time</dt>
+    <dd><output id="relative-time"></output></dd>
+  </dl>
+</section>
+
+<script type="module">
+  import { defineTime } from '../../elements/time.js';
+  import {
+    difference, formatDate, formatDuration, formatRelativeTime, formatTime, parseDate,
+  } from '../../datetime/format.js';
+
+  defineTime();
+
+  const clocks = document.querySelectorAll('#clocks x-time');
+  const clockToggle = document.querySelector('#clock-toggle');
+  clockToggle.addEventListener('click', () => {
+    const wasRunning = clocks[0].hasAttribute('update-interval');
+    const snapshot = new Date().toISOString();
+    for (const clock of clocks) {
+      if (wasRunning) {
+        clock.removeAttribute('update-interval');
+        clock.datetime = snapshot;
+      } else {
+        clock.datetime = null;
+        clock.setAttribute('update-interval', '1000');
+      }
+    }
+    clockToggle.textContent = wasRunning ? 'Resume clocks' : 'Pause clocks';
+  });
+
+  function readUtc(input) {
+    if (!input.validity.valid) throw new RangeError('Enter a valid UTC date and time.');
+    return parseDate(`${input.value}Z`);
+  }
+
+  const instant = document.querySelector('#instant');
+  const zone = document.querySelector('#time-zone');
+  const pattern = document.querySelector('#date-pattern');
+  const formatted = document.querySelector('#formatted x-time');
+  const comparison = document.querySelector('#zone-comparison');
+  const comparisonTimes = comparison.querySelectorAll('time');
+  const formatError = document.querySelector('#format-error');
+
+  function updateFormatting() {
+    try {
+      const date = readUtc(instant);
+      const iso = date.toISOString();
+      formatted.datetime = iso;
+      formatted.timezone = zone.value;
+      formatted.format = pattern.value || '{datetime}';
+      for (const time of comparisonTimes) {
+        time.dateTime = iso;
+        time.textContent = formatDate(date, '{datetime}', { timeZone: time.dataset.zone });
+      }
+      formatted.hidden = comparison.hidden = false;
+      formatError.value = '';
+    } catch (error) {
+      formatted.hidden = comparison.hidden = true;
+      formatError.value = error.message;
+    }
+  }
+
+  document.querySelector('#format-controls').addEventListener('input', updateFormatting);
+  updateFormatting();
+
+  const reference = document.querySelector('#reference');
+  const target = document.querySelector('#target');
+  const locale = document.querySelector('#locale');
+  const signed = document.querySelector('#signed-duration');
+  const elapsed = document.querySelector('#elapsed-time');
+  const relative = document.querySelector('#relative-time');
+  const durationError = document.querySelector('#duration-error');
+
+  function updateDuration() {
+    try {
+      const start = readUtc(reference);
+      const end = readUtc(target);
+      const span = difference(end, start);
+      signed.value = formatDuration(span, { separator: ' ' });
+      elapsed.value = formatTime(Math.abs(span.totalMilliseconds) / 1000);
+      relative.lang = locale.value;
+      relative.value = formatRelativeTime(end, { reference: start, locale: locale.value });
+      durationError.value = '';
+    } catch (error) {
+      signed.value = elapsed.value = relative.value = '';
+      durationError.value = error.message;
+    }
+  }
+
+  document.querySelector('#duration-controls').addEventListener('input', updateDuration);
+  document.querySelector('#swap-times').addEventListener('click', () => {
+    const previousReference = reference.value;
+    reference.value = target.value;
+    target.value = previousReference;
+    updateDuration();
+  });
+  updateDuration();
+</script>

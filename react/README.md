@@ -63,12 +63,22 @@ is called, for dialogs opened from event handlers or after an async step.
 
 ## Forms
 
-- `Field({ label, hint, error, required, children })` labels a control; `error` replaces the hint.
+- `Form` and `FormActions` apply the form and action-row styles to native elements and forward their props.
+- `Input` styles a native input. Pass standard props such as `type`, `value`, `defaultValue`,
+  `required` and `onInput`.
+- `Select({ options, children, ...props })` styles a native select. Pass strings, numbers, or
+  `{ value, label, disabled, selected }` objects as `options`. A primitive supplies both the value
+  and label. Set `selected: true` for a default that native form reset restores. Omit `options`
+  to use `option` or `optgroup` children. Load `input.css` for both components.
+  They forward refs to their DOM controls.
+- `Field({ label, hint, error, required, children })` associates a direct `Input`, `Select`,
+  or native input, select or textarea with its label and description. `error` replaces the hint
+  and marks the control invalid. Existing control IDs and additional descriptions are preserved.
 - `Check({ label, ...inputProps })` is a checkbox (or `type="radio"`) with its label.
 - `ListInput({ values, onChange, placeholder, inputClassName, removeLabel })` edits a list of
   strings, keeping one empty row to type in.
 
-All three use `field.css`.
+Load `form.css` for the form and action row, and `field.css` for fields.
 
 ## Layout and content
 
@@ -89,9 +99,11 @@ All three use `field.css`.
 - `FormSection({ title, description, children })`: a titled `fieldset` of fields. `field.css`.
 - `Tabs({ tabs, active, onChange })`: `tabs` are `[id, label]` pairs or `{ id, label }`
   objects; the current tab has `aria-selected="true"`. `tabs.css`.
-- `Table({ framed = true, children })`: a `.table` in a `.table-scroll` container, which scrolls
-  sideways on narrow screens instead of wrapping cells; `framed` draws a border (use `false`
-  inside a card). `table.css`.
+- `Table({ columns, rows, pageSize, empty, loading, caption })` draws a scrollable table.
+  Set `sort: true` or a comparator on a column to enable sorting. `pageSize` enables paging,
+  `pagination={{ jump: true }}` adds a jump field, and `loading` accepts true or custom content.
+  Pass table sections as children for custom markup. Load `table.css` and `pagination.css`.
+  See the [form and table examples](../examples/README.md) for a runnable comparison.
 - `KeyValue({ items })`: a definition list from `[label, value]` pairs, skipping empty
   values. `key-value.css`.
 - `Terminal({ load, css, connect, readOnly, options, onError })`: xterm.js in a

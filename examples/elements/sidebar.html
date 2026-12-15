@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidebar example · Native HTML</title>
+<style>
+  @import url("https://lsong.org/stylesheets/sidebar.css");
+  @import url("https://lsong.org/stylesheets/menu.css");
+</style>
+
+<aside lang="en" class="sidebar">
+  <header class="sidebar-header">
+    <a class="sidebar-brand" href="index.html"><h1>Atlas</h1></a>
+    <button class="sidebar-toggle" type="button" aria-label="Toggle navigation"
+      aria-controls="sidebar-menu" aria-expanded="true" hidden>☰</button>
+  </header>
+  <nav class="sidebar-nav" id="sidebar-menu" aria-label="Example navigation">
+    <ul class="menu menu-vertical">
+      <li><a class="menu-item-active" href="sidebar.html" aria-current="page">Sidebar</a></li>
+      <li class="menu-group">
+        <button class="menu-heading" type="button" aria-expanded="false" aria-controls="example-links">
+          Examples
+        </button>
+        <ul id="example-links" hidden>
+          <li><a href="form.html">Form</a></li>
+          <li><a href="table.html">Table</a></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+</aside>
+<h2 lang="en">Sidebar</h2>
+
+<script type="module">
+  import { bindSidebar } from '../../dom/sidebar.js';
+
+  const sidebar = document.querySelector('.sidebar');
+  const toggle = sidebar.querySelector('.sidebar-toggle');
+  const menu = document.querySelector('#sidebar-menu');
+  const mobile = matchMedia('(max-width: 768px)');
+
+  function syncLayout() {
+    toggle.hidden = !mobile.matches;
+    menu.hidden = mobile.matches;
+    toggle.setAttribute('aria-expanded', String(!menu.hidden));
+    sidebar.classList.remove('sidebar-open');
+  }
+
+  bindSidebar(sidebar);
+  sidebar.addEventListener('sidebartoggle', event => {
+    if (event.detail.control === toggle) sidebar.classList.toggle('sidebar-open', event.detail.expanded);
+  });
+  mobile.addEventListener('change', syncLayout);
+  syncLayout();
+</script>

@@ -1,5 +1,10 @@
-import { h, useState } from '../react.js';
+import { h, useEffect, useState } from '../react.js';
 import { cls } from '../../dom/stylesheets.js';
+import {
+  nextTableSort, sortTableRows, tableCellProps, tablePage, tableSortAria,
+  tableSortDirection, tableSortIndicator,
+} from '../../dom/table.js';
+import { Loading } from './feedback.js';
 import { Pagination } from './pagination.js';
 
 /**
@@ -22,7 +27,8 @@ import { Pagination } from './pagination.js';
  *
  * `rowKey` names the field (or is a function of the row) that keys rows;
  * `rowProps(row, index)` adds attributes to a row, such as a class or a
- * click handler. With no rows, `empty` shows in a single cell.
+ * click handler. With no rows, `empty` shows in a single cell. Pass `loading` to show
+ * a loading status, or pass content as `loading` to customize the message.
  *
  * `pageSize` shows that many rows at a time, with a Pagination below them;
  * `pagination` passes it props such as `jump` or `labels`. Sorting returns
@@ -33,7 +39,7 @@ import { Pagination } from './pagination.js';
  * Without columns, children are the table's sections and rows.
  */
 export function Table({
-  columns, rows = [], rowKey, rowProps, empty, caption,
+  columns, rows = [], rowKey, rowProps, empty, loading, caption,
   sort: controlled, defaultSort = null, onSort,
   pageSize, pagination, footer,
   framed = true, className = '', children, ...props
@@ -41,14 +47,14 @@ export function Table({
   const [own, setOwn] = useState(defaultSort);
   const [wanted, setPage] = useState(1);
   const sort = controlled !== undefined ? controlled : own;
-  let shown = columns ? sorted(rows, columns, sort) : rows;
-  let pager = null;
-  if (columns && pageSize > 0) {
-    const pageCount = Math.max(1, Math.ceil(shown.length / pageSize));
-    const page = Math.min(wanted, pageCount); // the rows may have shrunk
-    shown = shown.slice((page - 1) * pageSize, page * pageSize);
-    if (pageCount > 1) pager = h(Pagination, { ...pagination, page, pageCount, onChange: setPage });
-  }
+  const current = columns ? tablePage(sortTableRows(rows, columns, sort), pageSize, wanted) : null;
+  const page = current?.page;
+  useEffect(() => {
+    if (page !== undefined) setPage(wanted => Math.min(wanted, page));
+  }, [page]);
+  const pager = !loading && current?.pageCount > 1
+    ? h(Pagination, { ...pagination, page: current.page, pageCount: current.pageCount, onChange: setPage })
+    : null;
   const content = columns
     ? [
       caption != null && h('caption', { key: 'caption' }, caption),
@@ -57,10 +63,12 @@ export function Table({
         setPage(1);
         onSort?.(next);
       })))),
-      h('tbody', { key: 'body' }, body(columns, shown, rowKey, rowProps, empty)),
+      h('tbody', { key: 'body' }, loading
+        ? messageRow(columns, loading === true ? h(Loading) : h(Loading, null, loading))
+        : body(columns, current.rows, rowKey, rowProps, empty)),
     ]
     : children;
-  const table = h('table', { ...props, className: cls('table', className) }, content);
+  const table = h('table', { ...props, 'aria-busy': loading ? 'true' : props['aria-busy'], className: cls('table', className) }, content);
   if (footer == null && !pager) {
     return h('div', { className: cls('table-scroll', framed && 'table-framed') }, table);
   }
@@ -70,61 +78,29 @@ export function Table({
     h('div', { className: 'table-footer' }, footer, pager));
 }
 
-const aligns = { start: 'start', center: 'center', end: 'end', left: 'left', right: 'right' };
-
-function cellProps(column) {
-  const style = {};
-  if (column.align) style.textAlign = aligns[column.align] || column.align;
-  if (column.width != null) style.width = typeof column.width === 'number' ? `${column.width}px` : column.width;
-  return {
-    className: cls(column.grow && 'table-grow', column.className) || undefined,
-    style: Object.keys(style).length ? style : undefined,
-  };
-}
-
 function header(column, sort, setSort) {
-  const props = { key: column.key, scope: 'col', ...cellProps(column) };
+  const props = { key: column.key, scope: 'col', ...tableCellProps(column) };
   if (!column.sort) return h('th', props, column.title);
-  const direction = sort?.key === column.key ? sort.direction : null;
-  const next = { key: column.key, direction: direction === 'asc' ? 'desc' : 'asc' };
-  return h('th', { ...props, 'aria-sort': direction ? (direction === 'asc' ? 'ascending' : 'descending') : 'none' },
-    h('button', { type: 'button', className: 'table-sort', onClick: () => setSort(next) },
+  const direction = tableSortDirection(column, sort);
+  return h('th', { ...props, 'aria-sort': tableSortAria(direction) },
+    h('button', { type: 'button', className: 'table-sort', onClick: () => setSort(nextTableSort(column, direction)) },
       column.title,
-      h('span', { className: 'table-sort-indicator', 'aria-hidden': 'true' },
-        direction === 'asc' ? '▲' : direction === 'desc' ? '▼' : '')));
+      h('span', { className: 'table-sort-indicator', 'aria-hidden': 'true' }, tableSortIndicator(direction))));
 }
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-const blank = value => value === undefined || value === null || value === '';
-
-function compareValues(a, b) {
-  if (blank(a) || blank(b)) return blank(a) - blank(b); // empty values last
-  if (typeof a === 'number' && typeof b === 'number') return a - b;
-  if (a instanceof Date && b instanceof Date) return a - b;
-  return collator.compare(String(a), String(b));
-}
-
-function sorted(rows, columns, sort) {
-  const column = sort && columns.find(c => c.key === sort.key && c.sort);
-  if (!column) return rows;
-  const compare = typeof column.sort === 'function'
-    ? column.sort
-    : (a, b) => compareValues(a[column.key], b[column.key]);
-  const sign = sort.direction === 'desc' ? -1 : 1;
-  return rows.map((row, index) => ({ row, index }))
-    .sort((a, b) => sign * compare(a.row, b.row) || a.index - b.index)
-    .map(({ row }) => row);
+function messageRow(columns, content) {
+  return h('tr', { className: 'table-empty-row' },
+    h('td', { className: 'table-empty', colSpan: columns.length }, content));
 }
 
 function body(columns, rows, rowKey, rowProps, empty) {
   if (!rows.length) {
-    return empty == null ? null
-      : h('tr', { className: 'table-empty-row' }, h('td', { className: 'table-empty', colSpan: columns.length }, empty));
+    return empty == null ? null : messageRow(columns, empty);
   }
   return rows.map((row, index) => {
     const key = typeof rowKey === 'function' ? rowKey(row, index) : rowKey != null ? row[rowKey] : index;
     return h('tr', { key, ...rowProps?.(row, index) }, columns.map(column =>
-      h('td', { key: column.key, ...cellProps(column) },
+      h('td', { key: column.key, ...tableCellProps(column) },
         column.render ? column.render(row, index) : row[column.key])));
   });
 }

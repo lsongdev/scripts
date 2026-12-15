@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table example · Preact</title>
+<style>
+  @import url("https://lsong.org/stylesheets/table.css");
+  @import url("https://lsong.org/stylesheets/pagination.css");
+  @import url("https://lsong.org/stylesheets/input.css");
+  @import url("https://lsong.org/stylesheets/spinner.css");
+</style>
+
+<h1 lang="en">Preact component examples</h1>
+<h2 lang="en">Deployment table</h2>
+
+<label lang="en">
+  Data state
+  <select id="table-state">
+    <option value="ready">Ready</option>
+    <option value="loading">Loading</option>
+    <option value="empty">Empty</option>
+  </select>
+</label>
+
+<div lang="en" id="preact-table"></div>
+
+<script type="module">
+  import { Table } from '../../react/components/table.js';
+  import { h, render } from '../../react/react.js';
+
+  const columns = [
+    { key: 'name', title: 'Task', sort: true },
+    { key: 'environment', title: 'Environment' },
+    { key: 'duration', title: 'Duration', align: 'end', sort: true, render: row => `${row.duration}s` },
+    { key: 'status', title: 'Status' },
+  ];
+  const rows = [
+    { name: 'Static assets deploy', environment: 'Production', duration: 41, status: 'Completed' },
+    { name: 'Admin preview', environment: 'Preview', duration: 18, status: 'Completed' },
+    { name: 'File index update', environment: 'Production', duration: 126, status: 'Failed' },
+    { name: 'Notification service deploy', environment: 'Production', duration: 68, status: 'Completed' },
+    { name: 'Documentation preview', environment: 'Preview', duration: 25, status: 'Completed' },
+    { name: 'Reporting job update', environment: 'Production', duration: 79, status: 'Completed' },
+    { name: 'Checkout preview', environment: 'Preview', duration: 57, status: 'Failed' },
+    { name: 'Device management deploy', environment: 'Production', duration: 92, status: 'Completed' },
+  ];
+
+  const root = document.querySelector('#preact-table');
+  const picker = document.querySelector('#table-state');
+
+  function show() {
+    const visibleRows = picker.value === 'empty' ? [] : rows;
+    const loading = picker.value === 'loading' ? 'Loading deployments…' : '';
+    render(h(Table, {
+      columns, rows: visibleRows, loading, pageSize: 3, rowKey: 'name',
+      caption: 'Deployments', empty: 'No deployments.',
+      pagination: { jump: true },
+    }), root);
+  }
+
+  picker.addEventListener('change', show);
+  show();
+</script>

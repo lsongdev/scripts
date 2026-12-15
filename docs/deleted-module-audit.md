@@ -16,7 +16,7 @@ The corrected rule is:
 
 | Former surface | Current surface | State |
 | --- | --- | --- |
-| `audio.js` | `media/audio.js`, `labs/audio/effects.js` | Recovered; core primitives tested in Chromium/WebKit, opinionated recipes retained in labs. |
+| `audio.js` | `media/audio.js`, `audio/effects.js` | Experimental effect recipes build on core primitives tested in Chromium and WebKit. |
 | `time.js`, `components/time.js` | `datetime/format.js`, `elements/time.js` | Recovered; IANA-zone/date validation contract and autonomous element replace the WebKit-incompatible customized built-in. |
 | `components/camera.js`, video attachment behavior | `elements/camera.js`, `media/video.js` | Recovered; permission is explicit and streams have deterministic cleanup. |
 | `yaml.js` | `adapters/yaml.js` | Recovered over exact `yaml@2.9.0`; no floating CDN import. |
@@ -33,7 +33,7 @@ These capabilities are externally relevant. Their historical source is recoverab
 
 | Group | Historical files | Intended boundary and required redesign |
 | --- | --- | --- |
-| animation | canvas particle/matrix/ripple recipes and tween example | Core easing/tween/Web Animations live in `animation/`; visual recipes are recovered in `labs/animation/` with explicit lifecycle and browser cleanup tests. |
+| animation | canvas particle/matrix/ripple recipes and tween example | Core easing/tween/Web Animations live in `animation/`; visual recipes also live in `animation/` and have explicit lifecycle and browser cleanup tests. |
 | graphics | `canvas.js`, `color.js` | Recovered as `graphics/canvas.js` and `graphics/color.js` with Canvas state ownership, correct CSS HSL math, validation, and tests. |
 | encodings/security | `crypto/csr.js` | CSR and Bech32/Bech32m are recovered. CSR is dependency-free PKCS#10 with algorithm-specific OIDs/encoding and OpenSSL interoperability; Bech32 uses official vectors. |
 | document runtime | `html/*` | Recovered as a narrow adapter over exact `lit-html@3.3.3`, with explicit browser import map and Chromium/WebKit nested/event update tests. |

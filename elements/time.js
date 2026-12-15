@@ -17,7 +17,8 @@ export class XTime extends HTMLElement {
   }
 
   attributeChangedCallback() {
-    if (!this.isConnected) return;
+    // Initial attribute reactions can run before the author text is captured.
+    if (!this.isConnected || this.#initialText === undefined) return;
     this.render();
     this.#schedule();
   }

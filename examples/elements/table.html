@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table example · Web Component</title>
+<style>
+  @import url("https://lsong.org/stylesheets/table.css");
+  @import url("https://lsong.org/stylesheets/pagination.css");
+  @import url("https://lsong.org/stylesheets/input.css");
+</style>
+
+<h1 lang="en">Native component examples</h1>
+<h2 lang="en">Deployment table</h2>
+
+<label lang="en">
+  Data state
+  <select id="table-state">
+    <option value="ready">Ready</option>
+    <option value="loading">Loading</option>
+    <option value="empty">Empty</option>
+  </select>
+</label>
+
+<data-table lang="en" id="native-table" caption="Deployments" empty="No deployments." page-size="3"></data-table>
+
+<script type="module">
+  import { defineDataTable } from '../../elements/table.js';
+
+  const columns = [
+    { key: 'name', title: 'Task', sort: true },
+    { key: 'environment', title: 'Environment' },
+    { key: 'duration', title: 'Duration', align: 'end', sort: true, render: row => `${row.duration}s` },
+    { key: 'status', title: 'Status' },
+  ];
+  const rows = [
+    { name: 'Static assets deploy', environment: 'Production', duration: 41, status: 'Completed' },
+    { name: 'Admin preview', environment: 'Preview', duration: 18, status: 'Completed' },
+    { name: 'File index update', environment: 'Production', duration: 126, status: 'Failed' },
+    { name: 'Notification service deploy', environment: 'Production', duration: 68, status: 'Completed' },
+    { name: 'Documentation preview', environment: 'Preview', duration: 25, status: 'Completed' },
+    { name: 'Reporting job update', environment: 'Production', duration: 79, status: 'Completed' },
+    { name: 'Checkout preview', environment: 'Preview', duration: 57, status: 'Failed' },
+    { name: 'Device management deploy', environment: 'Production', duration: 92, status: 'Completed' },
+  ];
+
+  defineDataTable();
+  const table = document.querySelector('#native-table');
+  const picker = document.querySelector('#table-state');
+  table.columns = columns;
+
+  function show() {
+    table.rows = picker.value === 'empty' ? [] : rows;
+    if (picker.value === 'loading') table.setAttribute('loading', 'Loading deployments…');
+    else table.removeAttribute('loading');
+  }
+
+  picker.addEventListener('change', show);
+  show();
+</script>

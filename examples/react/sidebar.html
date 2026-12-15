@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidebar example · Preact</title>
+<style>
+  @import url("https://lsong.org/stylesheets/sidebar.css");
+  @import url("https://lsong.org/stylesheets/menu.css");
+</style>
+
+<h2 lang="en">Sidebar</h2>
+<div lang="en" id="sidebar"></div>
+
+<script type="module">
+  import { Sidebar } from '../../react/components/sidebar.js';
+  import { h, render } from '../../react/react.js';
+
+  const items = [
+    { href: 'sidebar.html', title: 'Sidebar', icon: '▤', active: true },
+    {
+      id: 'examples',
+      title: 'Examples',
+      icon: '▦',
+      open: false,
+      items: [
+        { href: 'form.html', title: 'Form' },
+        { href: 'table.html', title: 'Table' },
+      ],
+    },
+  ];
+
+  render(h(Sidebar, {
+    brand: 'Atlas',
+    href: 'index.html',
+    label: 'Example navigation',
+    items,
+    collapsible: true,
+  }), document.querySelector('#sidebar'));
+</script>

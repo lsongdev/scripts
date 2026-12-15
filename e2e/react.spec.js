@@ -6,6 +6,38 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/tests/blank.html');
 });
 
+test('Select renders array options with native defaults and updates the list', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { h, render } = await import('/react/react.js');
+    const { Select } = await import('/react/components/select.js');
+    const root = document.createElement('div');
+    document.body.append(root);
+    const options = [
+      { value: '', label: 'Choose', disabled: true },
+      'preview',
+      0,
+      { value: 'production', label: 'Production', selected: true },
+    ];
+    const draw = options => render(h('form', null,
+      h(Select, { name: 'target', options, 'aria-label': 'Target' }),
+      h('button', { type: 'reset' }, 'Reset'),
+      h('button', { type: 'button', onClick: () => draw(['staging']) }, 'Replace options')), root);
+    draw(options);
+  });
+
+  const select = page.getByRole('combobox', { name: 'Target' });
+  await expect(select.locator('option')).toHaveText(['Choose', 'preview', '0', 'Production']);
+  await expect(select.getByRole('option', { name: 'Choose' })).toBeDisabled();
+  await expect(select).toHaveValue('production');
+  await select.selectOption('0');
+  await expect(select).toHaveValue('0');
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(select).toHaveValue('production');
+  await page.getByRole('button', { name: 'Replace options' }).click();
+  await expect(select.locator('option')).toHaveText(['staging']);
+  await expect(select).toHaveValue('staging');
+});
+
 test('Table renders columns and rows, sorts from headers and shows an empty row', async ({ page }) => {
   const result = await page.evaluate(async () => {
     const { html, render } = await import('/react/react.js');
@@ -64,7 +96,7 @@ test('Table renders columns and rows, sorts from headers and shows an empty row'
   // Empty values sort last in both directions' natural order; text uses the locale.
   expect(result.ascending).toEqual(['Alpha|2 B|n', 'beta|10 B|', 'gamma|null B|']);
   expect(result.ascendingState).toEqual(['none', 'ascending', null]);
-  expect(result.descending).toEqual(['gamma|null B|', 'beta|10 B|', 'Alpha|2 B|n']);
+  expect(result.descending).toEqual(['beta|10 B|', 'Alpha|2 B|n', 'gamma|null B|']);
   expect(result.byName).toEqual(['Alpha|2 B|n', 'beta|10 B|', 'gamma|null B|']);
   expect(result.clicks).toEqual([
     { key: 'size', direction: 'asc' }, { key: 'size', direction: 'desc' }, { key: 'name', direction: 'asc' },

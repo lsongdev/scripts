@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form example · Native HTML</title>
+<style>
+  @import url("https://lsong.org/stylesheets/form.css");
+  @import url("https://lsong.org/stylesheets/field.css");
+  @import url("https://lsong.org/stylesheets/input.css");
+  @import url("https://lsong.org/stylesheets/button.css");
+  @import url("https://lsong.org/stylesheets/alert.css");
+</style>
+
+<h1 lang="en">Native component examples</h1>
+<h2 lang="en">Project settings form</h2>
+
+<form lang="en" class="form" id="native-form">
+  <fieldset class="form-section">
+    <legend>General settings</legend>
+    <div class="field">
+      <label class="field-label" for="native-slug">Project slug<span class="field-required" aria-hidden="true">*</span></label>
+      <input class="input" id="native-slug" name="slug" required aria-describedby="native-slug-message">
+      <span class="field-hint" id="native-slug-message">Used in the project URL. Use letters, numbers, and hyphens.</span>
+    </div>
+    <div class="field">
+      <label class="field-label" for="native-environment">Environment</label>
+      <select class="input" id="native-environment" name="environment">
+        <option value="preview">Preview</option>
+        <option value="production">Production</option>
+      </select>
+    </div>
+    <label class="field-check"><input type="checkbox" name="notify"> Receive deployment notifications</label>
+    <label class="switch"><input type="checkbox" name="public" role="switch" checked>Public previews</label>
+  </fieldset>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">Save settings</button>
+    <button class="button" type="reset">Reset</button>
+  </div>
+  <output data-result></output>
+</form>
+
+<script type="module">
+  import { bindFormSubmission } from '../../dom/form-request.js';
+
+  const hint = 'Used in the project URL. Use letters, numbers, and hyphens.';
+
+  function slugError(slug) {
+    if (!/^[a-z0-9-]+$/i.test(slug)) return 'Enter letters, numbers, or hyphens.';
+    return slug.toLowerCase() === 'demo' ? 'The project slug demo is already taken.' : '';
+  }
+
+  const nativeForm = document.querySelector('#native-form');
+  const nativeSlug = nativeForm.elements.slug;
+  const nativeMessage = document.querySelector('#native-slug-message');
+  const nativeOutput = nativeForm.querySelector('output');
+
+  function showNativeError(error = '') {
+    nativeSlug.closest('.field').classList.toggle('field-invalid', Boolean(error));
+    if (error) nativeSlug.setAttribute('aria-invalid', 'true');
+    else nativeSlug.removeAttribute('aria-invalid');
+    nativeMessage.className = error ? 'field-error' : 'field-hint';
+    nativeMessage.textContent = error || hint;
+  }
+
+  function clearNativeFeedback() {
+    showNativeError();
+    nativeOutput.className = '';
+    nativeOutput.value = '';
+  }
+
+  nativeForm.addEventListener('input', clearNativeFeedback);
+  nativeForm.addEventListener('reset', clearNativeFeedback);
+  bindFormSubmission(nativeForm, request => {
+    const slug = new URL(request.url).searchParams.get('slug');
+    const error = slugError(slug);
+    showNativeError(error);
+    if (error) {
+      nativeSlug.focus();
+      return;
+    }
+    nativeOutput.className = 'alert alert-success';
+    nativeOutput.value = `Saved settings for ${slug}.`;
+  });
+</script>

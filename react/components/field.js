@@ -1,13 +1,39 @@
-import { h } from '../react.js';
+import { cloneElement, h, toChildArray, useId } from '../react.js';
 import { cls } from '../../dom/stylesheets.js';
+import { Input } from './input.js';
+import { Select } from './select.js';
 
-/** A labelled control with a hint, or an error in its place. Load field.css. */
-export const Field = ({ label, hint, error, required = false, className = '', children, ...props }) =>
-  h('label', { ...props, className: cls('field', error && 'field-invalid', className) },
-    h('span', { className: 'field-label' }, label,
-      required && h('span', { className: 'field-required', 'aria-hidden': 'true' }, '*')),
-    children,
-    error ? h('span', { className: 'field-error' }, error) : hint && h('span', { className: 'field-hint' }, hint));
+const fieldControls = ['input', 'select', 'textarea', Input, Select];
+
+/** Label a native control and expose its hint or error as an accessible description. */
+export function Field({ label, hint, error, required, className, children, ...props }) {
+  const id = useId();
+  const items = toChildArray(children);
+  const controlIndex = items.findIndex(child =>
+    fieldControls.includes(child?.type) && child.props.type !== 'hidden');
+  const control = items[controlIndex];
+  const controlId = control?.props.id || id;
+  const message = error || hint;
+  const messageId = `${id}-description`;
+  const isRequired = required ?? control?.props.required;
+  const labelContent = [
+    label,
+    isRequired && h('span', { className: 'field-required', 'aria-hidden': 'true' }, '*'),
+  ];
+  if (control) {
+    const description = [control.props['aria-describedby'], message && messageId].filter(Boolean).join(' ');
+    items[controlIndex] = cloneElement(control, {
+      id: controlId,
+      required: control.props.required ?? required,
+      'aria-describedby': description || undefined,
+      'aria-invalid': error ? 'true' : control.props['aria-invalid'],
+    });
+  }
+  return h(control ? 'div' : 'label', { ...props, className: cls('field', error && 'field-invalid', className) },
+    h(control ? 'label' : 'span', { className: 'field-label', htmlFor: control ? controlId : undefined }, labelContent),
+    items,
+    message && h('span', { id: messageId, className: error ? 'field-error' : 'field-hint' }, message));
+}
 
 /** A checkbox or radio with its label to the right. Load field.css. */
 export const Check = ({ label, className = '', ...inputProps }) =>

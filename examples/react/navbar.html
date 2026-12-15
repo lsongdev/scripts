@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navbar example · Preact</title>
+<style>
+  @import url("https://lsong.org/stylesheets/navbar.css");
+</style>
+<h2 lang="en">Navbar Example</h2>
+<div lang="en" id="navbar"></div>
+
+
+<script type="module">
+  import { Navbar } from '../../react/components/navbar.js';
+  import { h, render } from '../../react/react.js';
+
+  const items = [
+    { href: 'navbar.html', title: 'Navbar' },
+    { href: 'form.html', title: 'Form' },
+    { href: 'table.html', title: 'Table' },
+  ];
+
+  render(h(Navbar, {
+    brand: 'Atlas',
+    href: 'index.html',
+    current: 'navbar.html',
+    label: 'Primary navigation',
+    items,
+  }), document.querySelector('#navbar'));
+</script>

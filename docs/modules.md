@@ -74,12 +74,13 @@ There are currently no `stable` modules.
 | `navigation/router.js` | `candidate` | Inert URLPattern router, real History state or (with `hash`) fragment routes for static pages, explicit start, navigation, `href`/`setQuery` links and query updates, and prior-route abort have Chromium/WebKit coverage; deepen navigation edge cases. |
 | `net/websocket.js` | `candidate` | A real local server verifies standard WebSocket/MessageEvent, echo, stream cancellation, and AbortSignal close in Chromium/WebKit; add failure and abnormal-close cases. |
 | `net/webrtc.js` | `candidate` | Returns the native RTCPeerConnection and native local descriptions; configuration and ICE servers are caller-owned, with no prefixed constructors. |
+| `storage/indexeddb.js` | `candidate` | Promise helpers for opening databases, schema upgrades, requests, and transaction completion. |
 | `storage/local.js` | `candidate` | Namespaced string semantics and clear/cache isolation are tested; add StorageEvent policy if needed. |
 | `storage/cookies.js` | `candidate` | Raw Cookie parsing, explicit browser-settable serialization, scoped deletion, and validation are tested. |
 | `storage/snapshot.js` | `candidate` | Versioned string-pair snapshots are fully validated before optional replace/restore; file selection, download, merge, and conflict UI remain adapters. |
 | `streams/text.js` | `candidate` | Iteration, decoding, line parsing, writer cleanup, locks, and basic native-browser streams are tested; add backpressure coverage. |
 
-## Optional layers
+## Optional and experimental modules
 
 | Area | Status | Boundary |
 | --- | --- | --- |
@@ -90,8 +91,8 @@ There are currently no `stable` modules.
 | `integrations/` | `adapter` | Provider-specific clients. Must depend only on standards or capability modules. |
 | `labs/elements/` | `experimental` | QR elements with explicit registration and incomplete permission/portability contracts. The wrappers depend on the isolated vendor snapshot. |
 | `labs/dom/` | `experimental` | Historical attribute-driven move/resize behavior retained for migration. New representative examples use tested `dom/movable.js` and `dom/resizable.js`; labs signatures are not stable core. |
-| `labs/audio/` | `experimental` | Game/environment sound recipes built from `media/audio.js`; effect identity and mixing policy remain application-facing contracts. |
-| `labs/animation/` | `experimental` | Matrix, particle-network, and ripple recipes now have explicit start/stop/dispose, no global handler assignment, RAF/timer cleanup, and browser tests; visual identity remains application policy. |
+| `audio/effects.js` | `experimental` | Game/environment sound recipes built from `media/audio.js`; effect identity and mixing policy remain application-facing contracts. |
+| `animation/matrix.js`, `animation/particles.js`, `animation/ripple.js` | `experimental` | Matrix, particle-network, and ripple recipes now have explicit start/stop/dispose, no global handler assignment, RAF/timer cleanup, and browser tests; visual identity remains application policy. |
 | `text/markedown.js` | `vendor` | Version 4.2.12 and MIT provenance are recorded; historical snapshot remains outside the public surface. |
 | `media/qr/` | `vendor` | Exact unmodified `qr@0.6.0` snapshot with registry integrity, file hashes, and upstream dual-license files. |
 
@@ -107,7 +108,7 @@ The first experimental-layer audit incorrectly treated missing in-repository imp
 
 Audio, time, camera/video/recording/session/spectrum, YAML, MD5, CSR, Canvas/color, Bech32/Bech32m, animation primitives/recipes, CSV/cookie, service-worker, page lifecycle, keyboard/orientation, form/action-link, movable/resizable, sidebar, HTML rendering, and the remaining named elements have been recovered behind new contracts or explicit platform migrations.
 
-The HTML template surface is a pinned optional Lit adapter rather than a project-owned parser. Tween/easing/Web Animations primitives live in `animation/`; application-specific visual recipes remain in `labs/animation/` with deterministic cleanup. Camera is an autonomous explicit-start element composed from `media/capture.js` and `media/video.js`.
+The HTML template surface is a pinned optional Lit adapter rather than a project-owned parser. Tween/easing/Web Animations primitives live in `animation/`; application-specific visual recipes live alongside them with deterministic cleanup. Camera is an autonomous explicit-start element composed from `media/capture.js` and `media/video.js`.
 
 Executable Chromium/WebKit tests proved that the former customized built-in table and copy button did not upgrade in WebKit. Their capabilities are now recovered as the portable autonomous `data-table` and `copy-button`; there is no engine-specific branch or old customized-builtin registration.
 

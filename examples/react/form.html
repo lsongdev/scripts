@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form example · Preact</title>
+<style>
+  @import url("https://lsong.org/stylesheets/form.css");
+  @import url("https://lsong.org/stylesheets/field.css");
+  @import url("https://lsong.org/stylesheets/input.css");
+  @import url("https://lsong.org/stylesheets/button.css");
+  @import url("https://lsong.org/stylesheets/alert.css");
+</style>
+
+<h1 lang="en">Preact component examples</h1>
+<h2 lang="en">Project settings form</h2>
+
+<div lang="en" id="preact-form"></div>
+
+<script type="module">
+  import { h, render, useRef, useState } from '../../react/react.js';
+  import {
+    Alert, Button, Check, Field, Form, FormActions, FormSection, Input, Select, Switch,
+  } from '../../react/components/index.js';
+
+  const environments = [
+    { value: 'preview', label: 'Preview' },
+    { value: 'production', label: 'Production' },
+  ];
+  const hint = 'Used in the project URL. Use letters, numbers, and hyphens.';
+
+  function slugError(slug) {
+    if (!/^[a-z0-9-]+$/i.test(slug)) return 'Enter letters, numbers, or hyphens.';
+    return slug.toLowerCase() === 'demo' ? 'The project slug demo is already taken.' : '';
+  }
+
+  function SettingsForm() {
+    const [error, setError] = useState('');
+    const [saved, setSaved] = useState('');
+    const slugRef = useRef(null);
+
+    function clearFeedback() {
+      setError('');
+      setSaved('');
+    }
+
+    function save(event) {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget, event.submitter);
+      const slug = data.get('slug');
+      const error = slugError(slug);
+      setError(error);
+      setSaved(error ? '' : slug);
+      if (error) slugRef.current.focus();
+    }
+
+    return h(Form, { onSubmit: save, onInput: clearFeedback, onReset: clearFeedback },
+      h(FormSection, { title: 'General settings' },
+        h(Field, { label: 'Project slug', required: true, hint, error },
+          h(Input, { name: 'slug', ref: slugRef })),
+        h(Field, { label: 'Environment' },
+          h(Select, { name: 'environment', options: environments })),
+        h(Check, { label: 'Receive deployment notifications', name: 'notify' }),
+        h(Switch, { label: 'Public previews', name: 'public', defaultChecked: true })),
+      h(FormActions, null,
+        h(Button, { variant: 'primary', type: 'submit' }, 'Save settings'),
+        h(Button, { type: 'reset' }, 'Reset')),
+      h('div', { 'aria-live': 'polite', 'data-result': '' },
+        saved && h(Alert, { variant: 'success', role: undefined }, `Saved settings for ${saved}.`)));
+  }
+
+  render(h(SettingsForm), document.querySelector('#preact-form'));
+</script>

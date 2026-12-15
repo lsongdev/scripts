@@ -9,9 +9,9 @@
   <button id="start" type="button">Start canvases</button>
   <button id="stop" type="button">Stop canvases</button>
   <script type="module">
-    import { createMatrixRain } from '../../labs/animation/matrix.js';
-    import { createParticleNetwork } from '../../labs/animation/particles.js';
-    import { bindRipple } from '../../labs/animation/ripple.js';
+    import { createMatrixRain } from '../../animation/matrix.js';
+    import { createParticleNetwork } from '../../animation/particles.js';
+    import { bindRipple } from '../../animation/ripple.js';
     const matrix = createMatrixRain(document.querySelector('#matrix'));
     const particles = createParticleNetwork(document.querySelector('#particles'));
     const disposeRipple = bindRipple(document.querySelector('#ripple'));

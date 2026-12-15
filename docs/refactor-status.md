@@ -19,12 +19,12 @@
 ## 已完成
 
 - 根目录 JavaScript 入口已清零，能力代码按 Web capability 归档。
-- `elements/`、`adapters/preact/`、`integrations/`、`labs/` 与 `vendor/` 已和核心分层。
+- `elements/`、`adapters/preact/`、`integrations/` 与 `vendor/` 已和核心分层。动画和音效配方迁至根目录的 `animation/` 和 `audio/`，模块登记表仍将这些配方标为 experimental。
 - 删除根级转发文件、空模块、语言原生能力重实现、XHR Fetch 仿制、旧硬件壳和浏览器前缀 fallback；原残缺 MD5 已由完整、明确非安全用途的实现替换。
 - 核心不再依赖可选层、实验层或 vendor；仓库检查会阻止该依赖方向回退。
 - DOM 核心已拆为 query、events、nodes、form-data/request、action-link、dialog、select、sidebar、stylesheets、movable/resizable 等叶子模块；历史 attribute move/resize 仍在 `labs/dom/`，代表性示例已迁至坐标语义正确的核心 controller。
 - router、WebSocket、media capture、files、geolocation、serial、notifications、storage、streams、encoding 和 Web Crypto 已按标准对象语义重写。
-- 原 `audio.js` 已恢复并拆层：通用 Web Audio 原语进入 `media/audio.js` candidate，游戏/环境音配方进入 `labs/audio/`；零增益、pink-noise 状态和清理句柄问题已修正。
+- 原 `audio.js` 已恢复并拆层：通用 Web Audio 原语进入 `media/audio.js` candidate，游戏/环境音配方迁至 `audio/effects.js`；零增益、pink-noise 状态和清理句柄问题已修正。
 - `time.js` 已恢复为 `datetime/format.js`：无效日期显式失败、UTC/IANA 时区统一走 Intl，duration 保留方向；UI 改为跨引擎 autonomous `x-time` 并显式注册。
 - camera/video 已恢复为 `media/video.js` 与 autonomous `camera-view`：导入和连接 DOM 都不请求权限，只有显式 `start()` 获取标准 MediaStream，停止与断开会释放资源。
 - Bech32/Bech32m 已恢复为 `encoding/bech32.js`，使用 BIP-173/BIP-350 官方有效/无效向量验证 checksum、case、长度和 bit padding。
@@ -52,11 +52,11 @@ animation async browser collections crypto datetime devices dom encoding files g
     ↑
 elements adapters integrations examples
 
-labs    未获得稳定承诺的实验与视觉配方（QR、历史 attribute move/resize、audio/animation recipes）
+recipes 动画与音效配方在模块登记表中标为 experimental
 vendor  隔离的第三方源码
 ```
 
-核心目录中的文件只能依赖核心目录或 Web Platform。`labs/` 不是依赖地基；可选组件若暂时依赖实验实现，该组件也不能被视为稳定适配器。
+核心模块只能依赖其他核心模块或 Web Platform。可选组件若依赖实验实现，其状态也受该实现的稳定性约束。
 
 ## 下一阶段计划
 

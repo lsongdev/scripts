@@ -21,8 +21,9 @@ Development tools may be used to test the repository. Consumers receive ordinary
 ## Repository structure
 
 ```text
-animation/      timing and Web Animations workflows
+animation/      timing, Web Animations, and visual recipes
 async/          asynchronous workflows
+audio/          sound effect recipes
 browser/        browser-level capabilities
 collections/    collection and record workflows
 crypto/         Web Crypto workflows
@@ -42,7 +43,6 @@ streams/        Web Streams workflows
 elements/       optional Web Components
 adapters/       optional framework adapters
 integrations/   provider-specific APIs
-labs/           experiments outside the core admission boundary
 vendor/         isolated third-party source
 examples/       browser examples
 docs/           architecture and project decisions
@@ -54,7 +54,7 @@ The allowed dependency direction is:
 Web Platform <- capability modules <- elements / adapters / integrations / examples
 ```
 
-Capability modules must never depend on optional layers, `labs/`, or `vendor/`.
+Capability modules depend only on the Web Platform and other core capabilities. Experimental recipes are marked in the module registry.
 
 Optional adapters may use pinned bare package specifiers. Browser consumers of
 those adapters own the corresponding import map; capability modules remain

@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndexedDB example</title>
+
+<h1 lang="en">IndexedDB</h1>
+<h2 lang="en">Local notes</h2>
+<form lang="en" id="note-form">
+  <fieldset disabled>
+    <legend>Add or update a note</legend>
+    <label>Title <input name="title" required></label>
+    <label>Note <textarea name="text" required></textarea></label>
+    <button>Save note</button>
+  </fieldset>
+</form>
+<output lang="en" id="status">Opening database…</output>
+<ul lang="en" id="notes"></ul>
+
+<script type="module">
+  import { openDatabase, requestResult, runTransaction } from '../../storage/indexeddb.js';
+
+  const form = document.querySelector('#note-form');
+  const fields = form.querySelector('fieldset');
+  const notes = document.querySelector('#notes');
+  const status = document.querySelector('#status');
+  let database;
+
+  function useNotes(mode, operation) {
+    return runTransaction(database, 'notes', mode, tx => requestResult(operation(tx.objectStore('notes'))));
+  }
+
+  async function renderNotes() {
+    const records = await useNotes('readonly', store => store.getAll());
+    notes.replaceChildren(...records.map(({ title, text }) => {
+      const item = document.createElement('li');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Delete';
+      remove.setAttribute('aria-label', `Delete note: ${title}`);
+      remove.addEventListener('click', () => updateNotes(
+        () => useNotes('readwrite', store => store.delete(title)), 'Note deleted.',
+      ));
+      item.append(`${title}: ${text} `, remove);
+      return item;
+    }));
+  }
+
+  async function updateNotes(change, message) {
+    if (!database || fields.disabled) return;
+    fields.disabled = true;
+    notes.inert = true;
+    try {
+      await change();
+      if (!database) return;
+      await renderNotes();
+      if (database) status.value = message;
+    } catch (error) {
+      if (database) status.value = error.message;
+    } finally {
+      fields.disabled = !database;
+      notes.inert = !database;
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const { title, text } = Object.fromEntries(new FormData(form));
+    updateNotes(async () => {
+      await useNotes('readwrite', store => store.put({ title, text }));
+      form.reset();
+    }, 'Note saved.');
+  });
+
+  try {
+    database = await openDatabase('scripts-indexeddb-notes', {
+      version: 1,
+      upgrade: db => { db.createObjectStore('notes', { keyPath: 'title' }); },
+      onBlocked: () => { status.value = 'Close other tabs using this database to continue.'; },
+    });
+    database.addEventListener('versionchange', () => {
+      database.close();
+      database = undefined;
+      fields.disabled = true;
+      notes.inert = true;
+      status.value = 'The database changed. Reload this page to continue.';
+    }, { once: true });
+
+    await renderNotes();
+    if (database) {
+      fields.disabled = false;
+      status.value = '';
+    }
+  } catch (error) {
+    database?.close();
+    status.value = error.message;
+  }
+</script>
