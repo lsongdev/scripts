@@ -38,7 +38,7 @@
     "storage/",
     "streams/",
     "text/",
-    "three/",
+    "threejs/",
     "THIRD_PARTY_NOTICES.md"
   ],
   "publishConfig": {
