@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { parseUTC } from '../datetime/time.js';
 import { dateParts, difference, formatDate, formatDuration, formatTime, formatRelativeTime, parseDate } from '../datetime/format.js';
 
 test('date formatting uses explicit IANA time zones and stable tokens', () => {
@@ -38,4 +39,14 @@ test('relative time uses localized largest units and preserves direction', () =>
   assert.equal(formatRelativeTime('2026-12-10T14:00:00Z', options), 'in 2 hours');
   assert.equal(formatRelativeTime(reference, { reference, locale: 'en' }), 'now');
   assert.equal(formatRelativeTime('2026-12-08T12:00:00Z', { ...options, locale: 'zh-CN' }), '2天前');
+});
+
+test('parseUTC interprets zone-less ISO and SQL timestamps as UTC without overriding explicit offsets', () => {
+  const expected = '2026-12-16T14:05:00.000Z';
+  for (const value of ['2026-12-16 14:05:00', '2026-12-16T14:05', expected, '2026-12-16T22:05:00+08:00']) {
+    assert.equal(parseUTC(value).toISOString(), expected);
+  }
+  assert.equal(parseUTC('2026-12-16 14:05:00.7').toISOString(), '2026-12-16T14:05:00.700Z');
+  assert.equal(parseUTC(Date.parse(expected)).toISOString(), expected);
+  assert.ok(Number.isNaN(parseUTC('invalid').getTime()));
 });

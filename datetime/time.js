@@ -2,6 +2,14 @@ export const now = () => new Date();
 
 export const parse = (d) => new Date(d);
 
+/** Parse a timestamp, interpreting zone-less ISO or SQL date-times as UTC. */
+export function parseUTC(value) {
+  const parts = typeof value === 'string'
+    ? /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?)$/.exec(value)
+    : null;
+  return parse(parts ? `${parts[1]}T${parts[2]}Z` : value);
+}
+
 export function toDateObject(date, timeZone) {
   const d = parse(date);
   if (timeZone && timeZone !== 'UTC') {
