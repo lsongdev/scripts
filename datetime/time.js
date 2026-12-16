@@ -10,6 +10,16 @@ export function parseUTC(value) {
   return parse(parts ? `${parts[1]}T${parts[2]}Z` : value);
 }
 
+/** Display a date in the host locale and time zone unless the caller overrides them. */
+export function formatLocalTime(value, { locale, ...options } = {}) {
+  if (value == null) return '';
+  const date = value instanceof Date ? value : parse(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  return date.toLocaleTimeString(locale, Object.keys(options).length
+    ? options
+    : { hour: '2-digit', minute: '2-digit' });
+}
+
 export function toDateObject(date, timeZone) {
   const d = parse(date);
   if (timeZone && timeZone !== 'UTC') {

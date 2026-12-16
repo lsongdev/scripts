@@ -292,7 +292,7 @@ These externally used capabilities have passed their immediate recovery tests. T
 
 | Module | Contract boundary |
 | --- | --- |
-| `datetime/time.js` | `parseUTC(value)` interprets zone-less ISO and SQL date-times as UTC, keeps explicit offsets, and returns a Date (invalid input produces an invalid Date). Use it when the source documents that zone-less times are UTC. |
+| `datetime/time.js` | `parseUTC(value)` interprets zone-less ISO and SQL date-times as UTC, keeps explicit offsets, and returns a Date (invalid input produces an invalid Date). Use it when the source documents that zone-less times are UTC. `formatLocalTime(value, options?)` displays an instant in the host locale and time zone by default (two-digit hours and minutes); it accepts `locale` and Intl display options, and returns an empty string for missing or invalid values. For zone-less UTC input, compose `formatLocalTime(parseUTC(value))`. |
 | `datetime/format.js` | Parses valid instants explicitly, formats in a named IANA time zone, and preserves the sign of duration differences. It does not infer locale or host time-zone policy. |
 | `crypto/md5.js` | Accepts text or byte-oriented input and returns digest bytes/hex for legacy interoperability only. It must never be presented as secure hashing. |
 | `encoding/bech32.js` | Implements strict BIP-173/BIP-350 checksum variants and explicit 8-bit/5-bit conversion; mixed case, invalid padding, length, alphabet, or checksum fail. |

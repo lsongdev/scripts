@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseUTC } from '../datetime/time.js';
+import { formatLocalTime, parseUTC } from '../datetime/time.js';
 import { dateParts, difference, formatDate, formatDuration, formatTime, formatRelativeTime, parseDate } from '../datetime/format.js';
 
 test('date formatting uses explicit IANA time zones and stable tokens', () => {
@@ -49,4 +49,16 @@ test('parseUTC interprets zone-less ISO and SQL timestamps as UTC without overri
   assert.equal(parseUTC('2026-12-16 14:05:00.7').toISOString(), '2026-12-16T14:05:00.700Z');
   assert.equal(parseUTC(Date.parse(expected)).toISOString(), expected);
   assert.ok(Number.isNaN(parseUTC('invalid').getTime()));
+});
+
+test('formatLocalTime formats an instant in the host time zone and accepts display options', () => {
+  const date = parseUTC('2026-12-16 14:05:06');
+  const opts = { hour: '2-digit', minute: '2-digit' };
+  assert.equal(formatLocalTime(date), date.toLocaleTimeString(undefined, opts));
+  assert.equal(formatLocalTime(date, { locale: 'en-GB' }), date.toLocaleTimeString('en-GB', opts));
+  assert.equal(formatLocalTime(date, { locale: 'en-GB', timeStyle: 'medium' }),
+    date.toLocaleTimeString('en-GB', { timeStyle: 'medium' }));
+  assert.equal(formatLocalTime(new Date(NaN)), '');
+  assert.equal(formatLocalTime(null), '');
+  assert.equal(formatLocalTime(0), new Date(0).toLocaleTimeString(undefined, opts));
 });
