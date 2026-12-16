@@ -21,6 +21,7 @@ There are currently no `stable` modules.
 | `animation/easing.js` | `candidate` | Pure normalized easing functions preserve endpoints and have symmetry tests. |
 | `animation/tween.js` | `candidate` | Numeric record interpolation is immutable, frame-owned, promise-based, and AbortSignal-aware. |
 | `animation/web.js` | `candidate` | Returns the native Animation and binds optional signal cancellation; add deeper timeline/browser lifecycle cases. |
+| `array/key-diff.js` | `candidate` | [Original key-diff source](https://github.com/lsongdev/key-diff/blob/01fa0ef6a8cc5ccec5fe8cbc3fa8e45d7690f9e4/src/index.js), unchanged. Default export emits create, update, move, and remove callbacks for keyed lists. |
 | `async/delay.js` | `candidate` | Abort reason, validation, cleanup, and real-browser timer cancellation have contract tests. |
 | `async/debounce.js` | `candidate` | Signal cancellation, flush, clear, pending state, and browser timer behavior have contract tests. |
 | `async/retry.js` | `candidate` | Explicit attempt count, retry predicate/backoff, attempt metadata, and AbortSignal cancellation replace the former TODO body. |
