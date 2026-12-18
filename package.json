@@ -40,7 +40,7 @@
     "text/",
     "threejs/",
     "vendor/opus/",
-    "!vendor/opus/test/",
+    "!audio/opus/test/",
     "THIRD_PARTY_NOTICES.md"
   ],
   "publishConfig": {

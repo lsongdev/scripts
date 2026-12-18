@@ -15,3 +15,13 @@ test('raw 16 kHz mono Opus round-trip',async()=>{
     assert.ok(pcm.some(value=>Math.abs(value)>.05));
   } finally { encoder.free(); decoder.free(); }
 });
+
+test('previous module URLs forward to the same shared Opus implementation', async () => {
+  const current = await import('../index.js');
+  const legacy = await import('../../../vendor/opus/index.js');
+  assert.equal(legacy.createEncoder, current.createEncoder);
+  assert.equal(legacy.createDecoder, current.createDecoder);
+  const currentWasm = await import('../generated/libopus.generated.mjs');
+  const legacyWasm = await import('../../../vendor/opus/generated/libopus.generated.mjs');
+  assert.equal(legacyWasm.default, currentWasm.default);
+});
