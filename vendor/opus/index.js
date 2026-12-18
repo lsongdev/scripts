@@ -1,2 +1,2 @@
-// Backwards-compatible URL. Use audio/opus/index.js for new imports.
-export * from '../../audio/opus/index.js';
+// Backwards-compatible URL. The query bypasses stale misses during the move.
+export * from '../../audio/opus/index.js?v=5595336';

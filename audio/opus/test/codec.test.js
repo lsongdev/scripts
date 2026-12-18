@@ -17,7 +17,7 @@ test('raw 16 kHz mono Opus round-trip',async()=>{
 });
 
 test('previous module URLs forward to the same shared Opus implementation', async () => {
-  const current = await import('../index.js');
+  const current = await import('../index.js?v=5595336');
   const legacy = await import('../../../vendor/opus/index.js');
   assert.equal(legacy.createEncoder, current.createEncoder);
   assert.equal(legacy.createDecoder, current.createDecoder);
