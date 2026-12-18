@@ -11,5 +11,6 @@ Project-owned source is MIT licensed. Optional adapters and isolated vendor snap
 | [`preact`](https://github.com/preactjs/preact) | 11.0.2 | MIT | `react/preact.js`, `react/preact-hooks.js` (generated copies committed for GitHub Pages and refreshed when packing) |
 | [`htm`](https://github.com/developit/htm) | 3.1.1 | Apache-2.0 | `react/htm.js` (generated copy committed for GitHub Pages and refreshed when packing) |
 | [`three`](https://github.com/mrdoob/three.js) | 0.160.1 | MIT | `threejs/three.js` (unchanged browser ESM snapshot; license alongside) |
+| [`libopus-wasm`](https://github.com/openclaw/libopus-wasm) / [`libopus`](https://github.com/xiph/opus) | 0.4.1 / 1.6.1 | MIT / BSD-3-Clause | `vendor/opus/` |
 
 Installed development-only test tools do not form part of the browser module runtime. Exact dependency versions and integrity hashes are recorded in `package-lock.json`; included vendor source carries its corresponding license files and provenance under `vendor/`.

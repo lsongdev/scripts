@@ -39,6 +39,8 @@
     "streams/",
     "text/",
     "threejs/",
+    "vendor/opus/",
+    "!vendor/opus/test/",
     "THIRD_PARTY_NOTICES.md"
   ],
   "publishConfig": {
