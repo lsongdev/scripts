@@ -27,6 +27,7 @@
     "elements/",
     "encoding/",
     "files/",
+    "ffmpeg/",
     "github/",
     "graphics/",
     "integrations/",

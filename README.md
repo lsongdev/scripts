@@ -124,3 +124,5 @@ The local gate checks JavaScript syntax, relative-import resolution, local HTML 
 [MIT](./LICENSE) © Lsong
 
 Optional dependencies and isolated vendor licenses are listed in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
+For local media conversion in browsers, see the [FFmpeg worker module](ffmpeg/README.md).
