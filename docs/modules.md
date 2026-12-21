@@ -79,6 +79,7 @@ There are currently no `stable` modules.
 | `storage/local.js` | `candidate` | Namespaced string semantics and clear/cache isolation are tested; add StorageEvent policy if needed. |
 | `storage/cookies.js` | `candidate` | Raw Cookie parsing, explicit browser-settable serialization, scoped deletion, and validation are tested. |
 | `storage/snapshot.js` | `candidate` | Versioned string-pair snapshots are fully validated before optional replace/restore; file selection, download, merge, and conflict UI remain adapters. |
+| `text/markdown-render.js` | `candidate` | Safe text and allowlisted element output through a caller-supplied factory; literal HTML, click-only images, absolute HTTP(S) links, basic GFM. |
 | `streams/text.js` | `candidate` | Iteration, decoding, line parsing, writer cleanup, locks, and basic native-browser streams are tested; add backpressure coverage. |
 
 ## Optional and experimental modules
@@ -94,7 +95,7 @@ There are currently no `stable` modules.
 | `labs/dom/` | `experimental` | Historical attribute-driven move/resize behavior retained for migration. New representative examples use tested `dom/movable.js` and `dom/resizable.js`; labs signatures are not stable core. |
 | `audio/effects.js` | `experimental` | Game/environment sound recipes built from `media/audio.js`; effect identity and mixing policy remain application-facing contracts. |
 | `animation/matrix.js`, `animation/particles.js`, `animation/ripple.js` | `experimental` | Matrix, particle-network, and ripple recipes now have explicit start/stop/dispose, no global handler assignment, RAF/timer cleanup, and browser tests; visual identity remains application policy. |
-| `text/markedown.js` | `vendor` | Version 4.2.12 and MIT provenance are recorded; historical snapshot remains outside the public surface. |
+| `text/markdown.js` | `vendor` | Version 4.2.12 and MIT provenance are recorded; historical snapshot remains outside the public surface. |
 | `media/qr/` | `vendor` | Exact unmodified `qr@0.6.0` snapshot with registry integrity, file hashes, and upstream dual-license files. |
 
 ## Retired modules

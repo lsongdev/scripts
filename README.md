@@ -84,6 +84,21 @@ npm install @lsongdev/scripts@next
 import { delay } from '@lsongdev/scripts/async/delay.js';
 ```
 
+For user-authored Markdown, use the separate text-and-elements renderer instead
+of mounting the legacy parser's HTML string:
+
+```js
+import { renderMarkdown } from './text/markdown-render.js';
+
+const children = renderMarkdown(source, h); // e.g. Preact's h
+```
+
+The factory must render strings as text. Raw HTML stays literal, only absolute
+HTTP(S) links are clickable, and image links do not load their target.
+Code blocks carry a language class but no highlighter. Call with the latest
+complete snapshot for live previews; partial syntax may be shown literally.
+The legacy `parse()` API in `text/markdown.js` is unchanged.
+
 ## Compatibility policy
 
 Core modules target the standard API directly. Vendor-prefixed APIs, deprecated signatures, forwarding files, and behavior compatibility are not maintained in the core.
