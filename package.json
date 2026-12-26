@@ -40,6 +40,7 @@
     "streams/",
     "text/",
     "threejs/",
+    "mqtt/",
     "vendor/opus/",
     "!audio/opus/test/",
     "THIRD_PARTY_NOTICES.md"
